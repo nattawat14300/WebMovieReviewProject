@@ -49,9 +49,14 @@ try {
         ':display_name' => $username,
     ]);
 
-    session_regenerate_id(true);
+    // Keep any session used by another tab alive; this tab receives a new ID.
+    session_regenerate_id(false);
     $_SESSION['user_id'] = (int) $pdo->lastInsertId();
-    json_response(['success' => true, 'user' => current_user($pdo)], 201);
+    json_response([
+        'success' => true,
+        'user' => current_user($pdo),
+        'session_token' => session_id(),
+    ], 201);
 } catch (PDOException $e) {
     if ($e->getCode() === '23000') {
         json_error('ชื่อผู้ใช้หรืออีเมลนี้ถูกใช้แล้ว', 409);

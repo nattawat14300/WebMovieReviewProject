@@ -8,7 +8,7 @@ const nav = () => `
     <a class="l" href="#home">หน้าแรก</a>
     <a class="l" href="#explore">หนัง</a>
     <a class="l" href="#community">ชุมชน</a>
-    <a class="l" href="#clips">คลิปเบื้องหลัง</a>
+    <a class="l" href="#clips">คลิปตัวอย่างหนัง</a>
     <span class="sp"></span>
     ${
         D.me

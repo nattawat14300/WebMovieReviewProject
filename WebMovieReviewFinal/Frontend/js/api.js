@@ -4,10 +4,13 @@
 const API_BASE = "../Backend";
 
 async function apiRequest(path, options = {}) {
+    const token = sessionStorage.getItem("auth_token");
     const response = await fetch(`${API_BASE}/${path}`, {
-        credentials: "same-origin",
+        // Auth is carried in sessionStorage per tab, not the shared browser cookie.
+        credentials: "omit",
         headers: {
             "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...(options.headers || {})
         },
         ...options
@@ -25,6 +28,17 @@ async function apiRequest(path, options = {}) {
     }
 
     return data;
+}
+
+async function authRequest(path, body) {
+    const result = await apiRequest(path, {
+        method: "POST",
+        body: JSON.stringify(body)
+    });
+    if (result.session_token) {
+        sessionStorage.setItem("auth_token", result.session_token);
+    }
+    return result;
 }
 
 const API = {
@@ -100,18 +114,16 @@ const API = {
 
     // Session จากระบบสมาชิก
     session: () => apiRequest("api/session.php"),
-    register: (body) => apiRequest("api/register.php", {
-        method: "POST",
-        body: JSON.stringify(body)
-    }),
-    login: (body) => apiRequest("api/login.php", {
-        method: "POST",
-        body: JSON.stringify(body)
-    }),
-    logout: () => apiRequest("api/logout.php", {
-        method: "POST",
-        body: JSON.stringify({})
-    }),
+    register: (body) => authRequest("api/register.php", body),
+    login: (body) => authRequest("api/login.php", body),
+    logout: async () => {
+        const result = await apiRequest("api/logout.php", {
+            method: "POST",
+            body: JSON.stringify({})
+        });
+        sessionStorage.removeItem("auth_token");
+        return result;
+    },
     updateProfile: (body) => apiRequest("api/profile.php", {
         method: "POST",
         body: JSON.stringify(body)

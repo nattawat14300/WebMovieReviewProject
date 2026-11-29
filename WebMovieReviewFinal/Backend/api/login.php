@@ -23,7 +23,8 @@ try {
         json_error('ชื่อผู้ใช้/อีเมล หรือรหัสผ่านไม่ถูกต้อง', 401);
     }
 
-    session_regenerate_id(true);
+    // Keep any session used by another tab alive; this tab receives a new ID.
+    session_regenerate_id(false);
     $_SESSION['user_id'] = (int) $user['id'];
 
     if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
@@ -34,7 +35,11 @@ try {
         ]);
     }
 
-    json_response(['success' => true, 'user' => current_user($pdo)]);
+    json_response([
+        'success' => true,
+        'user' => current_user($pdo),
+        'session_token' => session_id(),
+    ]);
 } catch (PDOException $e) {
     error_log('Login failed: ' . $e->getMessage());
     json_error('ไม่สามารถเข้าสู่ระบบได้ในขณะนี้', 500);

@@ -40,9 +40,10 @@ try {
                 m.sender_id,
                 m.content,
                 m.created_at,
-                NULL AS username,
+                COALESCE(u.username, 'สมาชิกที่ลบบัญชี') AS username,
                 NULL AS avatar_url
             FROM messages m
+            LEFT JOIN users u ON u.id = m.sender_id
             WHERE m.room_id = :room
             AND m.id > :after
             ORDER BY m.id ASC
@@ -65,9 +66,10 @@ try {
                     m.sender_id,
                     m.content,
                     m.created_at,
-                    NULL AS username,
+                    COALESCE(u.username, 'สมาชิกที่ลบบัญชี') AS username,
                     NULL AS avatar_url
                 FROM messages m
+                LEFT JOIN users u ON u.id = m.sender_id
                 WHERE m.room_id = :room
                 ORDER BY m.id DESC
                 LIMIT :limit

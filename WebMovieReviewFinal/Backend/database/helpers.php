@@ -4,12 +4,18 @@
 
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');
-    session_set_cookie_params([
-        'httponly' => true,
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-        'samesite' => 'Lax',
-        'path' => '/',
-    ]);
+    // Use the session ID sent in Authorization so each browser tab can keep
+    // its own login. Browser cookies are shared between tabs and cannot do this.
+    ini_set('session.use_cookies', '0');
+    ini_set('session.use_trans_sid', '0');
+
+    $authorization = $_SERVER['HTTP_AUTHORIZATION']
+        ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+        ?? '';
+    if (preg_match('/^Bearer ([A-Za-z0-9,-]{16,256})$/', $authorization, $matches)) {
+        session_id($matches[1]);
+    }
+
     session_start();
 }
 
