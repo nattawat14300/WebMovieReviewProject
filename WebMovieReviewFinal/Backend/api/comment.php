@@ -30,9 +30,10 @@ try {
                 c.user_id,
                 c.content,
                 c.created_at,
-                NULL AS username,
+                COALESCE(u.username, CONCAT('สมาชิก ', c.user_id)) AS username,
                 NULL AS avatar_url
             FROM comments c
+            LEFT JOIN users u ON u.id = c.user_id
             WHERE c.review_id = :review_id
             ORDER BY c.created_at ASC, c.id ASC
             LIMIT :limit OFFSET :offset

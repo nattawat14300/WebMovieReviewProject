@@ -29,7 +29,7 @@ try {
             r.content,
             r.created_at,
             r.updated_at,
-            NULL AS username,
+            COALESCE(u.username, CONCAT('สมาชิก ', r.user_id)) AS username,
             NULL AS avatar_url,
 
             (
@@ -52,6 +52,7 @@ try {
             ) AS liked_by_me
 
         FROM reviews r
+        LEFT JOIN users u ON u.id = r.user_id
         WHERE r.movie_id = :movie_id
         ORDER BY r.created_at DESC, r.id DESC
         LIMIT :limit OFFSET :offset
