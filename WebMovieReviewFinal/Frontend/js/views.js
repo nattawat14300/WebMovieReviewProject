@@ -1,11 +1,10 @@
-
 /* views.js – หน้าจอทั้ง 9 หน้า */
 
 /* ===== ส่วนประกอบหน้าจอ ===== */
 
 const nav = () => `
 <header class="wrap nav">
-    <a class="logo" href="#home"><span class="dot"></span>SOCIAL MEDIA</a>
+    <a class="logo" href="#home"><span class="dot"></span>คนรัก review</a>
     <a class="l" href="#home">หน้าแรก</a>
     <a class="l" href="#explore">หนัง</a>
     <a class="l" href="#community">ชุมชน</a>
@@ -22,10 +21,15 @@ const nav = () => `
 
 const pc = m => `
 <a href="#movie-${m[0]}">
-    <div class="ph">${esc(m[1])}</div>
+    <div class="ph">${posterImage(m)}</div>
     <div class="t">${esc(m[1])}</div>
     <div class="mu s">${m[2]} · <span class="gd">★</span> ${AV(m[0])}</div>
 </a>`;
+
+const posterImage = m => m[6]
+    ? `<img class="movie-poster" src="${esc(m[6])}"
+        alt="โปสเตอร์ ${esc(m[1])}" loading="lazy" referrerpolicy="no-referrer">`
+    : esc(m[1]);
 
 const rc = r => {
     const m = MV(r.m);
@@ -92,13 +96,15 @@ const cl = c => {
     const m = MV(c[0]);
     if (!m) return "";
 
-    const u = /^https:\/\//.test(c[2]) ? c[2] : "";
+    const id = /^[A-Za-z0-9_-]{11}$/.test(c[2]) ? c[2] : "";
+    const url = id ? `https://www.youtube.com/watch?v=${encodeURIComponent(id)}` : "#clips";
+    const thumbnail = id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
 
     return `
-<a ${u
-    ? `href="${esc(u)}" target="_blank" rel="noopener"`
-    : 'href="#clips"'}>
+<a href="${url}" target="_blank" rel="noopener noreferrer">
     <div class="ph" style="aspect-ratio:16/9">
+        ${thumbnail ? `<img class="video-thumb" src="${thumbnail}"
+            alt="ภาพตัวอย่างวิดีโอ ${esc(m[1])}" loading="lazy" referrerpolicy="no-referrer">` : ""}
         <span class="pl" aria-hidden="true">▶</span>
     </div>
     <div class="t">${esc(c[1])} · ${esc(m[1])}</div>
@@ -218,7 +224,7 @@ const V = {
             f ? `
             <a href="#movie-${f[0]}" class="card row"
                 style="flex:1 1 380px;align-items:flex-start">
-                <div class="ph" style="width:150px">${esc(f[1])}</div>
+                <div class="ph" style="width:150px">${posterImage(f)}</div>
                 <div>
                     <div class="mu s">หนังเด่นวันนี้</div>
                     <h2 style="margin:4px 0;font-size:26px">${esc(f[1])}</h2>
@@ -329,23 +335,17 @@ const V = {
     </div>
 
     <div class="row" style="align-items:stretch;gap:16px;margin-top:24px">
-        <div class="ph" style="flex:0 0 220px">${esc(m[1])}</div>
-        <div class="ph" style="flex:1 1 400px;aspect-ratio:auto;min-height:330px;position:relative">
-            <span class="row" style="position:absolute;left:20px;bottom:20px">
-                <span class="pl" aria-hidden="true">▶</span>
-                <b>เล่นตัวอย่าง</b>
-            </span>
-        </div>
-        <div style="flex:0 0 160px;display:grid;gap:16px">
-            <a href="#clips" class="card"
-                style="display:flex;align-items:center;justify-content:center;font-weight:600;text-align:center">
-                ${cs.length} วิดีโอ
-            </a>
-            <div class="card"
-                style="display:flex;align-items:center;justify-content:center;font-weight:600;text-align:center">
-                รูปภาพ
-            </div>
-        </div>
+        <div class="ph movie-poster-large" style="flex:0 0 220px">${posterImage(m)}</div>
+        ${movieTrailer(id) ? `
+            <div class="movie-video" style="flex:1 1 400px;min-height:330px">
+                <iframe
+                    src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(movieTrailer(id))}?rel=0"
+                    title="${esc(MOVIE_MEDIA[String(id)].trailerTitle)}"
+                    loading="lazy"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+            </div>` : `<div class="ph" style="flex:1 1 400px;min-height:330px">ยังไม่มีตัวอย่างวิดีโอ</div>`}
     </div>
 
     <div class="row" style="margin-top:20px">
@@ -684,13 +684,15 @@ const V = {
 
     <form id="fl" class="card f" style="padding:28px">
         <div>
-            <label for="em" class="mu s">อีเมล</label>
-            <input id="em" name="em" type="email" class="in" required>
+            <label for="identifier" class="mu s">ชื่อผู้ใช้หรืออีเมล</label>
+            <input id="identifier" name="identifier" type="text" class="in"
+                autocomplete="username" maxlength="254" required>
         </div>
 
         <div>
             <label for="pw" class="mu s">รหัสผ่าน</label>
-            <input id="pw" name="pw" type="password" class="in" required>
+            <input id="pw" name="pw" type="password" class="in"
+                autocomplete="current-password" required>
         </div>
 
         <p class="err" id="err" role="alert"></p>
@@ -714,22 +716,26 @@ const V = {
     <form id="fr" class="card f" style="padding:28px">
         <div>
             <label for="un" class="mu s">ชื่อผู้ใช้ (ตัวอักษรอังกฤษหรือตัวเลข 3–20 ตัว)</label>
-            <input id="un" name="un" class="in" required>
+            <input id="un" name="un" class="in" minlength="3" maxlength="20"
+                pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" required>
         </div>
 
         <div>
             <label for="em" class="mu s">อีเมล</label>
-            <input id="em" name="em" type="email" class="in" required>
+            <input id="em" name="em" type="email" class="in" maxlength="254"
+                autocomplete="email" required>
         </div>
 
         <div>
             <label for="pw" class="mu s">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
-            <input id="pw" name="pw" type="password" class="in" required>
+            <input id="pw" name="pw" type="password" class="in" minlength="6"
+                autocomplete="new-password" required>
         </div>
 
         <div>
             <label for="cp" class="mu s">ยืนยันรหัสผ่าน</label>
-            <input id="cp" name="cp" type="password" class="in" required>
+            <input id="cp" name="cp" type="password" class="in" minlength="6"
+                autocomplete="new-password" required>
         </div>
 
         <p class="err" id="err" role="alert"></p>

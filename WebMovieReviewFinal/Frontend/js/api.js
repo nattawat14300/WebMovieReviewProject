@@ -99,5 +99,21 @@ const API = {
     }),
 
     // Session จากระบบสมาชิก
-    session: () => apiRequest("api/session.php")
+    session: () => apiRequest("api/session.php"),
+    register: (body) => apiRequest("api/register.php", {
+        method: "POST",
+        body: JSON.stringify(body)
+    }),
+    login: (body) => apiRequest("api/login.php", {
+        method: "POST",
+        body: JSON.stringify(body)
+    }),
+    logout: () => apiRequest("api/logout.php", {
+        method: "POST",
+        body: JSON.stringify({})
+    }),
+    updateProfile: (body) => apiRequest("api/profile.php", {
+        method: "POST",
+        body: JSON.stringify(body)
+    })
 };

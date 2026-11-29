@@ -1,23 +1,76 @@
-/* data.js – ข้อมูลหนัง แนวหนัง และคลิปเบื้องหลัง (แก้รายชื่อหนัง/ลิงก์คลิปที่นี่) */
-/* ===== 1) ข้อมูลหนัง [id, ชื่อ, ปี, แนว, ผู้กำกับ, เรื่องย่อ] ===== */
-const M=[
-["1","Project Hail Mary",2026,"Sci-Fi","Phil Lord, Christopher Miller","ครูวิทยาศาสตร์ตื่นขึ้นมาบนยานอวกาศเพียงลำพัง และต้องช่วยโลกให้รอด"],
-["2","Inception",2010,"Sci-Fi","Christopher Nolan","ทีมโจรขโมยความลับผ่านความฝันของคนอื่น"],
-["3","Parasite",2019,"Drama","Bong Joon-ho","ครอบครัวยากจนแทรกซึมเข้าไปในบ้านของเศรษฐี"],
-["4","Spirited Away",2001,"Animation","Hayao Miyazaki","เด็กหญิงหลงเข้าไปในโลกวิญญาณและต้องช่วยพ่อแม่"],
-["5","The Dark Knight",2008,"Action","Christopher Nolan","แบทแมนเผชิญหน้ากับโจ๊กเกอร์ที่ปั่นป่วนเมืองก็อตแธม"],
-["6","Interstellar",2014,"Sci-Fi","Christopher Nolan","นักบินอวกาศเดินทางผ่านรูหนอนเพื่อหาโลกใบใหม่"],
-["7","La La Land",2016,"Romance","Damien Chazelle","นักดนตรีกับนักแสดงสาวไล่ตามความฝันในลอสแอนเจลิส"],
-["8","Whiplash",2014,"Drama","Damien Chazelle","มือกลองหนุ่มถูกอาจารย์สุดโหดผลักดันจนถึงขีดสุด"],
-["9","Coco",2017,"Animation","Lee Unkrich","เด็กชายผู้รักดนตรีเดินทางไปยังดินแดนของผู้ล่วงลับ"]
+/* data.js – movie records, poster artwork, and official trailer links */
+
+const MOVIE_MEDIA = {
+    "1": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/3/3b/Project_Hail_Mary_poster.jpg",
+        trailer: "m08TxIsFTRI",
+        trailerTitle: "Project Hail Mary – Official Trailer"
+    },
+    "2": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/2/2e/Inception_%282010%29_theatrical_poster.jpg",
+        trailer: "JE9z-gy4De4",
+        trailerTitle: "Inception – Official Trailer"
+    },
+    "3": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png",
+        trailer: "isOGD_7hNIY",
+        trailerTitle: "Parasite – Official Trailer"
+    },
+    "4": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png",
+        trailer: "GAp2_0JJskk",
+        trailerTitle: "Spirited Away – Official Trailer"
+    },
+    "5": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg",
+        trailer: "kmJLuwP3MbY",
+        trailerTitle: "The Dark Knight – Official Trailer"
+    },
+    "6": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg",
+        trailer: "zSWdZVtXT7E",
+        trailerTitle: "Interstellar – Official Trailer"
+    },
+    "7": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png",
+        trailer: "0pdqf4P9MB8",
+        trailerTitle: "La La Land – Official Trailer"
+    },
+    "8": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg",
+        trailer: "Df1xkYYbYrY",
+        trailerTitle: "Whiplash – Official Trailer"
+    },
+    "9": {
+        poster: "https://upload.wikimedia.org/wikipedia/en/9/98/Coco_%282017_film%29_poster.jpg",
+        trailer: "xlnPHQ3TLX8",
+        trailerTitle: "Coco – Official Trailer"
+    }
+};
+
+const moviePoster = id => MOVIE_MEDIA[String(id)]?.poster || "";
+const movieTrailer = id => MOVIE_MEDIA[String(id)]?.trailer || "";
+
+/* Movie data: [id, title, year, genre, director, synopsis, poster URL] */
+const M = [
+    ["1", "Project Hail Mary", 2026, "Sci-Fi", "Phil Lord, Christopher Miller", "ครูวิทยาศาสตร์ตื่นขึ้นมาบนยานอวกาศเพียงลำพัง และต้องช่วยโลกให้รอด", moviePoster("1")],
+    ["2", "Inception", 2010, "Sci-Fi", "Christopher Nolan", "ทีมโจรขโมยความลับผ่านความฝันของคนอื่น", moviePoster("2")],
+    ["3", "Parasite", 2019, "Drama", "Bong Joon-ho", "ครอบครัวยากจนแทรกซึมเข้าไปในบ้านของเศรษฐี", moviePoster("3")],
+    ["4", "Spirited Away", 2001, "Animation", "Hayao Miyazaki", "เด็กหญิงหลงเข้าไปในโลกวิญญาณและต้องช่วยพ่อแม่", moviePoster("4")],
+    ["5", "The Dark Knight", 2008, "Action", "Christopher Nolan", "แบทแมนเผชิญหน้ากับโจ๊กเกอร์ที่ปั่นป่วนเมืองก็อตแธม", moviePoster("5")],
+    ["6", "Interstellar", 2014, "Sci-Fi", "Christopher Nolan", "นักบินอวกาศเดินทางผ่านรูหนอนเพื่อหาโลกใบใหม่", moviePoster("6")],
+    ["7", "La La Land", 2016, "Romance", "Damien Chazelle", "นักดนตรีกับนักแสดงสาวไล่ตามความฝันในลอสแอนเจลิส", moviePoster("7")],
+    ["8", "Whiplash", 2014, "Drama", "Damien Chazelle", "มือกลองหนุ่มถูกอาจารย์สุดโหดผลักดันจนถึงขีดสุด", moviePoster("8")],
+    ["9", "Coco", 2017, "Animation", "Lee Unkrich", "เด็กชายผู้รักดนตรีเดินทางไปยังดินแดนของผู้ล่วงลับ", moviePoster("9")]
 ];
 
-const GEN=["ทั้งหมด","Sci-Fi","Drama","Animation","Action","Romance"];
+const GEN = ["ทั้งหมด", "Sci-Fi", "Drama", "Animation", "Action", "Romance"];
 
-const MV=id=>M.find(m=>String(m[0])===String(id));
+const MV = id => M.find(m => String(m[0]) === String(id));
 
-/* คลิปเบื้องหลัง [id หนัง, ชื่อคลิป, ลิงก์ YouTube] */
-const CL=M.flatMap(m=>[
-    [m[0],"เบื้องหลังการถ่ายทำ",""],
-    [m[0],"สัมภาษณ์นักแสดง",""]
+/* Official trailer data: [movie id, display title, YouTube video id] */
+const CL = M.map(m => [
+    m[0],
+    MOVIE_MEDIA[m[0]].trailerTitle,
+    MOVIE_MEDIA[m[0]].trailer
 ]);

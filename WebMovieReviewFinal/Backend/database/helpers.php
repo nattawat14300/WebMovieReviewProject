@@ -3,6 +3,13 @@
 // ฟังก์ชันกลางที่ทุก endpoint ใช้ร่วมกัน
 
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'samesite' => 'Lax',
+        'path' => '/',
+    ]);
     session_start();
 }
 
@@ -53,4 +60,28 @@ function get_input(): array
         }
     }
     return $_POST;
+}
+
+/** อ่านผู้ใช้ปัจจุบันจากฐานข้อมูลและ session */
+function current_user(PDO $pdo): ?array
+{
+    $userId = (int) ($_SESSION['user_id'] ?? 0);
+    if ($userId < 1) {
+        return null;
+    }
+
+    $stmt = $pdo->prepare(
+        'SELECT id, username, email, display_name, profile_picture, bio, role
+         FROM users WHERE id = :id'
+    );
+    $stmt->execute([':id' => $userId]);
+    $user = $stmt->fetch();
+
+    if (!$user) {
+        $_SESSION = [];
+        session_destroy();
+        return null;
+    }
+
+    return $user;
 }

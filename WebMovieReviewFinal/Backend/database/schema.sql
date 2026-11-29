@@ -1,97 +1,101 @@
+-- Database schema for WebMovieReviewFinal/Backend
+-- Import into phpMyAdmin when setting up a fresh local database.
+-- Keep the table names and 1-10 rating scale aligned with the current API.
 
-CREATE DATABASE IF NOT EXISTS movie_review_test
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS `movie_review_test`
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 
-USE movie_review_test;
+USE `movie_review_test`;
 
--- =========================
--- MOVIES
--- =========================
-CREATE TABLE IF NOT EXISTS movies (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    title VARCHAR(255) NOT NULL,
-    release_year INT NULL,
-    genre VARCHAR(100) NULL,
-    director VARCHAR(255) NULL,
-    description TEXT NULL,
-    poster_url VARCHAR(255) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(50) NOT NULL,
+  `email` VARCHAR(254) NOT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `display_name` VARCHAR(80) NOT NULL,
+  `profile_picture` VARCHAR(500) DEFAULT NULL,
+  `bio` TEXT DEFAULT NULL,
+  `role` ENUM('user', 'official_reviewer', 'admin') NOT NULL DEFAULT 'user',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_users_username` (`username`),
+  UNIQUE KEY `uq_users_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    INDEX idx_movies_title (title),
-    INDEX idx_movies_genre (genre)
-) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS `movies` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(255) NOT NULL,
+  `release_year` INT DEFAULT NULL,
+  `genre` VARCHAR(100) DEFAULT NULL,
+  `director` VARCHAR(255) DEFAULT NULL,
+  `description` TEXT DEFAULT NULL,
+  `poster_url` VARCHAR(500) DEFAULT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_movies_title` (`title`),
+  KEY `idx_movies_genre` (`genre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- =========================
--- REVIEWS
--- =========================
-CREATE TABLE IF NOT EXISTS reviews (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    movie_id INT NOT NULL,
-    user_id INT NULL,
-    rating TINYINT UNSIGNED NOT NULL,
-    content TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
+CREATE TABLE IF NOT EXISTS `reviews` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `movie_id` INT NOT NULL,
+  `user_id` INT NOT NULL,
+  `rating` TINYINT UNSIGNED NOT NULL,
+  `content` TEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_user_movie` (`user_id`, `movie_id`),
+  KEY `idx_reviews_movie` (`movie_id`),
+  KEY `idx_reviews_user_created` (`user_id`, `created_at`),
+  CONSTRAINT `chk_rating` CHECK (`rating` BETWEEN 1 AND 10),
+  CONSTRAINT `fk_reviews_movie` FOREIGN KEY (`movie_id`) REFERENCES `movies` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_reviews_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    UNIQUE KEY uq_user_movie (user_id, movie_id),
-    INDEX idx_reviews_movie (movie_id),
+CREATE TABLE IF NOT EXISTS `likes` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT DEFAULT NULL,
+  `review_id` INT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_likes_user_review` (`user_id`, `review_id`),
+  KEY `idx_likes_review` (`review_id`),
+  CONSTRAINT `fk_likes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL,
+  CONSTRAINT `fk_likes_review` FOREIGN KEY (`review_id`) REFERENCES `reviews` (`id`)
+    ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT chk_rating
-        CHECK (rating BETWEEN 1 AND 10),
+CREATE TABLE IF NOT EXISTS `comments` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `review_id` INT NOT NULL,
+  `content` VARCHAR(1000) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_comments_review_created` (`review_id`, `created_at`),
+  KEY `idx_comments_user_created` (`user_id`, `created_at`),
+  CONSTRAINT `fk_comments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_comments_review` FOREIGN KEY (`review_id`) REFERENCES `reviews` (`id`)
+    ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT fk_reviews_movie
-        FOREIGN KEY (movie_id)
-        REFERENCES movies(id)
-        ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- =========================
--- LIKES
--- =========================
-CREATE TABLE IF NOT EXISTS likes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NULL,
-    review_id INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    UNIQUE KEY unique_user_review (user_id, review_id),
-    INDEX idx_likes_review (review_id),
-
-    CONSTRAINT fk_likes_review
-        FOREIGN KEY (review_id)
-        REFERENCES reviews(id)
-        ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- =========================
--- COMMENTS
--- =========================
-CREATE TABLE IF NOT EXISTS comments (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NULL,
-    review_id INT NOT NULL,
-    content VARCHAR(1000) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    INDEX idx_comments_review (review_id),
-
-    CONSTRAINT fk_comments_review
-        FOREIGN KEY (review_id)
-        REFERENCES reviews(id)
-        ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- =========================
--- MESSAGES
--- =========================
-CREATE TABLE IF NOT EXISTS messages (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    room_id VARCHAR(50) NOT NULL DEFAULT 'global',
-    sender_id INT NULL,
-    content VARCHAR(2000) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    INDEX idx_messages_room (room_id, id)
-) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS `messages` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `room_id` VARCHAR(50) NOT NULL DEFAULT 'global',
+  `sender_id` INT DEFAULT NULL,
+  `content` VARCHAR(2000) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_messages_room` (`room_id`, `id`),
+  KEY `idx_messages_sender_created` (`sender_id`, `created_at`),
+  CONSTRAINT `fk_messages_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`)
+    ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

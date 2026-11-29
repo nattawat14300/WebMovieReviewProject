@@ -2,13 +2,15 @@
 <?php
 // GET /api/session.php
 require_once __DIR__ . '/../database/helpers.php';
+require_once __DIR__ . '/../database/connect.php';
 
 require_method('GET');
 
-$userId = (int) ($_SESSION['user_id'] ?? 0);
+$user = current_user($pdo);
 
 json_response([
     'success' => true,
-    'logged_in' => $userId > 0,
-    'user_id' => $userId > 0 ? $userId : null
+    'logged_in' => $user !== null,
+    'user_id' => $user ? (int) $user['id'] : null,
+    'user' => $user,
 ]);

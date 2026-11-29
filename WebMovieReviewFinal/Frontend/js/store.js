@@ -3,6 +3,8 @@
 
 let D = {
     me: null,
+    userId: null,
+    user: null,
     users: {},
     reviews: [],
     chat: []
@@ -95,7 +97,8 @@ function normalizeMovie(x, old) {
         Number(x.release_year) || "",
         x.genre || "",
         old?.[4] || "",
-        x.description || old?.[5] || ""
+        x.description || old?.[5] || "",
+        x.poster_url || old?.[6] || moviePoster(x.id)
     ];
 }
 
@@ -146,9 +149,9 @@ async function loadInitialData() {
         API.movies()
     ]);
 
-    D.me = session.logged_in
-        ? String(session.user_id)
-        : null;
+    D.user = session.logged_in ? session.user : null;
+    D.userId = D.user ? Number(D.user.id) : null;
+    D.me = D.user ? D.user.username : null;
 
     const oldMovies = typeof M !== "undefined" ? M : [];
 
@@ -176,6 +179,15 @@ async function loadInitialData() {
     );
 
     D.users = {};
+
+    if (D.user) {
+        D.users[D.user.username] = {
+            bio: D.user.bio || "",
+            display_name: D.user.display_name,
+            role: D.user.role,
+            profile_picture: D.user.profile_picture
+        };
+    }
 
     D.reviews.forEach(r => {
         D.users[r.u] = D.users[r.u] || {

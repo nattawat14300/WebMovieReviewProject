@@ -61,13 +61,18 @@ async function route() {
 }
 
     } catch (err) {
+        const page = location.hash.slice(1).split("-")[0];
+        if (page === "login" || page === "register") {
+            draw();
+            return;
+        }
+
         $("#app").innerHTML = `
             <section class="wrap" style="padding:48px 0">
                 <h2>เชื่อมต่อ Backend ไม่สำเร็จ</h2>
                 <p class="mu">${esc(err.message)}</p>
                 <p class="mu">
-                    ตรวจว่าเปิดผ่าน Apache และโฟลเดอร์ Frontend
-                    อยู่ระดับเดียวกับ Backend
+                    ตรวจว่า MySQL ทำงานแล้ว และนำเข้า schema.sql ใน phpMyAdmin
                 </p>
             </section>
         `;
@@ -132,9 +137,14 @@ document.addEventListener("click", async e => {
 
     try {
         if (a === "out") {
-            alert(
-                "การออกจากระบบจะเชื่อมกับระบบสมาชิกของสมาชิกคนที่ 2"
-            );
+            await API.logout();
+            D.me = null;
+            D.userId = null;
+            D.user = null;
+            D.users = {};
+            await loadInitialData();
+            location.hash = "home";
+            draw();
         }
 
         else if (a === "edit-review") {
@@ -369,20 +379,49 @@ else if (f.id === "fm") {
     await refreshChat();
 }
 
-        // Login / Register รอระบบสมาชิก
-        else if (f.id === "fl" || f.id === "fr") {
-            showError(
-                f,
-                "ระบบเข้าสู่ระบบและสมัครสมาชิกเป็นส่วนของสมาชิกคนที่ 2 ต้องเชื่อม API สมาชิกก่อน จึงจะใช้งานได้"
-            );
+        // สมัครสมาชิก
+        else if (f.id === "fr") {
+            if (v.pw !== v.cp) {
+                showError(f, "รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน");
+                return;
+            }
+
+            await API.register({
+                username: v.un,
+                email: v.em,
+                password: v.pw,
+                confirm_password: v.cp
+            });
+            await loadInitialData();
+            location.hash = "home";
+            draw();
         }
 
-        // แก้ไขโปรไฟล์รอระบบสมาชิก
+        // เข้าสู่ระบบด้วยชื่อผู้ใช้หรืออีเมล
+        else if (f.id === "fl") {
+            await API.login({
+                identifier: v.identifier,
+                password: v.pw
+            });
+            await loadInitialData();
+            location.hash = "home";
+            draw();
+        }
+
+        // แก้ไข Bio ของโปรไฟล์ปัจจุบัน
         else if (f.id === "fb") {
-            showError(
-                f,
-                "การแก้ไขโปรไฟล์ต้องรอ API โปรไฟล์จากสมาชิกคนที่ 2"
-            );
+            const result = await API.updateProfile({
+                display_name: D.user?.display_name || D.me,
+                bio: v.bio
+            });
+            D.user = result.user;
+            D.users[D.me] = {
+                ...(D.users[D.me] || {}),
+                bio: result.user.bio || "",
+                display_name: result.user.display_name,
+                role: result.user.role
+            };
+            draw();
         }
 
     } catch (err) {
