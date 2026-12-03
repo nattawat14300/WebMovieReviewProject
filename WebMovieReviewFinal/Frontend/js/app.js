@@ -1,5 +1,5 @@
 
-/* app.js – Router และเชื่อม action กับ PHP API */
+/* app.js – Router และเชื่อม action กับ Node.js API */
 
 function draw() {
     const h = location.hash.slice(1) || "home";
@@ -9,7 +9,7 @@ function draw() {
 
     $("#app").innerHTML =
         (p === "login" || p === "register"
-            ? '<header class="wrap nav"><a class="logo" href="#home"><span class="dot"></span>SOCIAL MEDIA</a></header>'
+            ? '<header class="wrap nav"><a class="logo" href="#home"><span class="dot"></span>คนรัก review</a></header>'
             : nav()) +
         (V[p] ? V[p](a || undefined) : nf());
 
@@ -57,7 +57,7 @@ async function route() {
         if (location.hash.startsWith("#community")) {
     await openCommunityChat();
 } else {
-    stopChatPolling();
+    stopChatSocket();
 }
 
     } catch (err) {
@@ -69,10 +69,10 @@ async function route() {
 
         $("#app").innerHTML = `
             <section class="wrap" style="padding:48px 0">
-                <h2>เชื่อมต่อ Backend ไม่สำเร็จ</h2>
+                <h2>เชื่อมต่อ Node.js หรือฐานข้อมูลไม่สำเร็จ</h2>
                 <p class="mu">${esc(err.message)}</p>
                 <p class="mu">
-                    ตรวจว่า MySQL ทำงานแล้ว และนำเข้า schema.sql ใน phpMyAdmin
+                    ตรวจว่า MySQL ทำงานแล้ว และนำเข้า Database/schema.sql ใน phpMyAdmin
                 </p>
             </section>
         `;
@@ -100,7 +100,7 @@ function showError(form, message) {
 }
 
 
-/* โหลดรีวิวใหม่จาก Backend */
+/* โหลดรีวิวใหม่จาก Node.js API */
 
 async function refreshReviews() {
     const results = await Promise.all(
@@ -372,11 +372,19 @@ else if (f.id === "fm") {
 
     if (!content) return;
 
-    await API.sendMessage(content);
+    if (!chatSocket || !chatSocket.connected) {
+        showError(f, "กำลังเชื่อมต่อ Live Chat กรุณารอสักครู่แล้วลองใหม่");
+        return;
+    }
 
-    f.reset();
-
-    await refreshChat();
+    chatSocket.timeout(7000).emit("chat:send", { content }, (timeoutError, result) => {
+        if (timeoutError || !result?.success) {
+            showError(f, result?.error || "ส่งข้อความไม่สำเร็จ กรุณาลองอีกครั้ง");
+            return;
+        }
+        f.reset();
+        showError(f, "");
+    });
 }
 
         // สมัครสมาชิก
@@ -432,15 +440,12 @@ else if (f.id === "fm") {
 
 
 /* =====================================================
-   LIVE CHAT
-   โหลดประวัติและอัปเดตข้อความใหม่จาก Backend
+   LIVE CHAT ผ่าน Socket.IO
 ===================================================== */
 
-let chatAfterId = 0;
-let chatTimer = null;
-let isRefreshingChat = false;
+let chatSocket = null;
 
-/* แปลงข้อมูลจาก Backend */
+/* แปลงข้อมูลจาก Node.js API */
 function normalizeChatMessage(m) {
     return {
         id: Number(m.id),
@@ -450,97 +455,62 @@ function normalizeChatMessage(m) {
     };
 }
 
-/* โหลดประวัติแชตครั้งแรก */
-async function loadInitialChat() {
+function renderChatMessages() {
     const box = $("#chat");
+    if (!box) return;
 
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+    box.innerHTML = chatHtml();
+    if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+function mergeChatMessages(messages) {
+    const byId = new Map(D.chat.map(message => [Number(message.id), message]));
+    for (const message of messages) {
+        const normalized = normalizeChatMessage(message);
+        byId.set(normalized.id, normalized);
+    }
+    D.chat = [...byId.values()]
+        .sort((a, b) => a.id - b.id)
+        .slice(-100);
+    renderChatMessages();
+}
+
+function stopChatSocket() {
+    if (chatSocket) {
+        chatSocket.disconnect();
+        chatSocket = null;
+    }
+}
+
+/* เปิดแชตเมื่อเข้าหน้า community; Socket.IO ส่งข้อความทันทีโดยไม่ polling */
+function openCommunityChat() {
+    const box = $("#chat");
     if (!box || !D.me) return;
 
-    try {
-        const data = await API.messages(0);
+    stopChatSocket();
 
-        D.chat = (data.messages || []).map(normalizeChatMessage);
-
-        chatAfterId = Number(data.last_id) || 0;
-
-        box.innerHTML = chatHtml();
-        box.scrollTop = box.scrollHeight;
-
-    } catch (err) {
-        console.error("Load chat error:", err);
+    const token = sessionStorage.getItem("auth_token");
+    if (!token || typeof window.io !== "function") {
+        box.innerHTML = '<div class="mu s">เปิด Live Chat ไม่สำเร็จ กรุณาตรวจว่า Node.js Server ทำงานอยู่</div>';
+        return;
     }
+
+    box.innerHTML = '<div class="mu s">กำลังเชื่อมต่อ Live Chat…</div>';
+    chatSocket = window.io(CHAT_SOCKET_URL, {
+        autoConnect: false,
+        auth: { token }
+    });
+
+    chatSocket.on("chat:history", messages => mergeChatMessages(messages));
+    chatSocket.on("chat:message", message => mergeChatMessages([message]));
+    chatSocket.on("chat:error", data => {
+        box.innerHTML = `<div class="mu s">${esc(data.error || "เกิดข้อผิดพลาดในแชต")}</div>`;
+    });
+    chatSocket.on("connect_error", error => {
+        box.innerHTML = `<div class="mu s">${esc(error.message || "เชื่อมต่อ Live Chat ไม่สำเร็จ")}</div>`;
+    });
+    chatSocket.connect();
 }
 
-/* ดึงเฉพาะข้อความใหม่ */
-async function refreshChat() {
-    const box = $("#chat");
-
-    if (!box || !D.me || isRefreshingChat) return;
-
-    isRefreshingChat = true;
-
-    try {
-        const data = await API.messages(chatAfterId);
-        const messages = (data.messages || []).map(normalizeChatMessage);
-
-        if (messages.length > 0) {
-            const existingIds = new Set(
-                D.chat.map(m => Number(m.id))
-            );
-
-            const newMessages = messages.filter(
-                m => m.id && !existingIds.has(m.id)
-            );
-
-            if (newMessages.length > 0) {
-                const nearBottom =
-                    box.scrollHeight - box.scrollTop - box.clientHeight < 100;
-
-                D.chat.push(...newMessages);
-
-                // เก็บเฉพาะ 100 ข้อความล่าสุด
-                D.chat = D.chat.slice(-100);
-
-                box.innerHTML = chatHtml();
-
-                if (nearBottom) {
-                    box.scrollTop = box.scrollHeight;
-                }
-            }
-        }
-
-        chatAfterId = Math.max(
-            chatAfterId,
-            Number(data.last_id) || 0
-        );
-
-    } catch (err) {
-        console.error("Refresh chat error:", err);
-    } finally {
-        isRefreshingChat = false;
-    }
-}
-
-/* เริ่มอัปเดตทุก 5 วินาที */
-function startChatPolling() {
-    stopChatPolling();
-
-    chatTimer = setInterval(refreshChat, 5000);
-}
-
-/* หยุดอัปเดต */
-function stopChatPolling() {
-    if (chatTimer !== null) {
-        clearInterval(chatTimer);
-        chatTimer = null;
-    }
-}
-
-/* เปิดแชตเมื่อเข้าหน้า community */
-async function openCommunityChat() {
-    await loadInitialChat();
-    startChatPolling();
-}
-
-/* หยุด polling เมื่อปิดหน้าเว็บ */
-window.addEventListener("beforeunload", stopChatPolling);
+window.addEventListener("beforeunload", stopChatSocket);

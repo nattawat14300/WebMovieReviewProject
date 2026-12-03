@@ -1,0 +1,16 @@
+{
+  "name": "movie-review-platform-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node.js API and Socket.IO server for the movie review platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "express": "^5.3.0",
+    "mysql2": "^3.26.1",
+    "socket.io": "^4.8.4"
+  }
+}

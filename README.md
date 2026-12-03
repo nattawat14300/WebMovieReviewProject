@@ -1,27 +1,42 @@
-# Social Media Movie Review Platform
+# คนรัก Review หนัง
 
-โค้ดเวอร์ชันที่ใช้งานอยู่เก็บใน `WebMovieReviewFinal/` โดยแบ่งเป็น `Frontend` และ `Backend`
+เว็บรีวิวหนังที่ใช้ Node.js ดูแลหน้าเว็บ, API, Login/Register, รีวิว, Like, Comment และ Live Chat ทั้งหมด โดยใช้ MySQL เก็บข้อมูล
 
-## เปิดเว็บในเครื่องด้วย PHP และ XAMPP
+## เริ่มเว็บผ่าน Terminal
 
-1. เปิด MySQL ใน XAMPP Control Panel
-2. เปิด phpMyAdmin แล้ว Import ไฟล์ `WebMovieReviewFinal/Backend/database/schema.sql`
-3. ถ้าตาราง `movies` ยังว่าง ให้ Import `WebMovieReviewFinal/Backend/database/seed_movies.sql` เพื่อเพิ่มหนังตัวอย่าง 9 เรื่อง
-4. ตรวจค่าฐานข้อมูลใน `WebMovieReviewFinal/Backend/database/connect.php` ให้ตรงกับเครื่อง
-5. เปิด PowerShell ที่โฟลเดอร์โปรเจกต์ แล้วสั่ง:
+### เตรียมครั้งแรก
+
+1. ติดตั้ง Node.js รุ่น 18 ขึ้นไป
+2. เปิด MySQL ใน XAMPP Control Panel
+3. ใช้ phpMyAdmin ที่มากับ XAMPP หรือโปรแกรมจัดการ MySQL อื่น แล้ว Import `WebMovieReviewFinal/Database/schema.sql` (ทำครั้งแรกครั้งเดียว)
+4. หากฐานข้อมูลยังไม่มีหนังตัวอย่าง ให้ Import `WebMovieReviewFinal/Database/seed_movies.sql`
+5. เปิด Terminal ที่โฟลเดอร์ `WebMovieReviewProject` แล้วสั่งคำสั่งนี้ครั้งแรกครั้งเดียว:
 
    ```powershell
-   C:\xampp\php\php.exe -S 127.0.0.1:8000 -t WebMovieReviewFinal
+   npm install
    ```
 
-6. เปิด `http://127.0.0.1:8000/Frontend/`
+### เปิดเว็บครั้งต่อไป
 
-อย่าเปิดด้วย Live Server เพราะระบบสมาชิกและ API ต้องทำงานผ่าน PHP และใช้ session cookie
+เปิด Terminal ที่โฟลเดอร์ `WebMovieReviewProject` แล้วพิมพ์:
 
-## โฟลเดอร์หลัก
+```powershell
+npm start
+```
 
-| โฟลเดอร์ | หน้าที่ |
+- โดยปกติเข้าเว็บที่ <http://127.0.0.1:3000/> หากพอร์ตนี้ถูกใช้อยู่ Node.js จะลองพอร์ตถัดไปและแสดง URL ที่ใช้ได้ใน Terminal พร้อมเปิดเบราว์เซอร์ให้อัตโนมัติ
+- เปิด MySQL ใน XAMPP ไว้ก่อนเริ่มเว็บ
+- ตอนเปิดเว็บไม่ต้องเปิด Apache และไม่ต้องใช้ PHP
+- หยุดเว็บโดยกด `Ctrl+C` ในหน้าต่าง Terminal
+
+ถ้าค่าฐานข้อมูลต่างจากค่าเริ่มต้น ให้คัดลอก `WebMovieReviewFinal/server/.env.example` เป็น `.env` แล้วแก้ค่า DB ในไฟล์นั้น
+
+## โครงสร้าง
+
+| โฟลเดอร์/ไฟล์ | หน้าที่ |
 |---|---|
-| `WebMovieReviewFinal/Frontend` | หน้าเว็บ CSS และ JavaScript |
-| `WebMovieReviewFinal/Backend` | PHP API สำหรับหนัง รีวิว ความคิดเห็น แชต และสมาชิก |
-| `WebMovieReviewFinal/Backend/database` | schema, PDO connection และ helper สำหรับ session |
+| `WebMovieReviewFinal/Frontend` | หน้าเว็บ, CSS และ JavaScript |
+| `WebMovieReviewFinal/server` | Node.js API, MySQL และ Socket.IO |
+| `WebMovieReviewFinal/Database` | โครงสร้างฐานข้อมูลและข้อมูลหนังตัวอย่าง |
+
+ระบบเดิมใช้รหัสผ่าน bcrypt จึงยังเข้าสู่ระบบด้วยบัญชีเดิมได้ ส่วน Node.js จะสร้างตาราง session สำหรับแยกบัญชีของแต่ละ Tab โดยอัตโนมัติเมื่อเริ่มระบบ

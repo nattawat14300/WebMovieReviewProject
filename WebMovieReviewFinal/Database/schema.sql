@@ -1,5 +1,5 @@
--- Database schema for WebMovieReviewFinal/Backend
--- Import into phpMyAdmin when setting up a fresh local database.
+-- Database schema for WebMovieReviewFinal
+-- Import into phpMyAdmin once when setting up a fresh local database.
 -- Keep the table names and 1-10 rating scale aligned with the current API.
 
 CREATE DATABASE IF NOT EXISTS `movie_review_test`
@@ -98,4 +98,16 @@ CREATE TABLE IF NOT EXISTS `messages` (
   KEY `idx_messages_sender_created` (`sender_id`, `created_at`),
   CONSTRAINT `fk_messages_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`)
     ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `user_sessions` (
+  `token_hash` CHAR(64) NOT NULL,
+  `user_id` INT NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`token_hash`),
+  KEY `idx_user_sessions_user` (`user_id`),
+  KEY `idx_user_sessions_expiry` (`expires_at`),
+  CONSTRAINT `fk_user_sessions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

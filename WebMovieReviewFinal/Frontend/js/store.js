@@ -1,5 +1,5 @@
 
-/* store.js – เก็บข้อมูลที่โหลดจาก Backend ไว้ให้ Views ใช้แสดงผล */
+/* store.js – เก็บข้อมูลที่โหลดจาก Node.js API ไว้ให้ Views ใช้แสดงผล */
 
 let D = {
     me: null,
@@ -12,7 +12,7 @@ let D = {
 
 let dataReady = false;
 
-const save = () => {}; // ข้อมูลจริงบันทึกผ่าน PHP API เท่านั้น
+const save = () => {}; // ข้อมูลจริงบันทึกผ่าน Node.js API เท่านั้น
 
 const $ = s => document.querySelector(s);
 
@@ -88,7 +88,7 @@ const ranked = (p = "all") => Object.keys(D.users)
 const CK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 
-/* แปลงข้อมูลหนังจาก Backend ให้เป็นรูปแบบที่ Frontend เดิมใช้ */
+/* แปลงข้อมูลหนังจาก Node.js API ให้เป็นรูปแบบที่ Frontend ใช้ */
 
 function normalizeMovie(x, old) {
     return [
@@ -103,7 +103,7 @@ function normalizeMovie(x, old) {
 }
 
 
-/* แปลงข้อมูลรีวิวจาก Backend */
+/* แปลงข้อมูลรีวิวจาก Node.js API */
 
 function normalizeReview(x) {
     const raw = String(x.content || "");
@@ -141,7 +141,7 @@ function normalizeReview(x) {
 }
 
 
-/* โหลดข้อมูลเริ่มต้นจาก Backend */
+/* โหลดข้อมูลเริ่มต้นจาก Node.js API */
 
 async function loadInitialData() {
     const [session, movieData] = await Promise.all([

@@ -1,0 +1,9 @@
+{
+  "name": "movie-review-platform",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["WebMovieReviewFinal/server"],
+  "scripts": {
+    "start": "node WebMovieReviewFinal/server/server.js"
+  }
+}

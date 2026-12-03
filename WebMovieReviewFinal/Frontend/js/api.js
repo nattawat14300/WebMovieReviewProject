@@ -1,7 +1,8 @@
 
-/* api.js – เชื่อม Frontend กับ PHP Backend */
+/* api.js – เชื่อม Frontend กับ Node.js API */
 
-const API_BASE = "../Backend";
+const API_BASE = "/api";
+const CHAT_SOCKET_URL = location.origin;
 
 async function apiRequest(path, options = {}) {
     const token = sessionStorage.getItem("auth_token");
@@ -50,48 +51,39 @@ const API = {
     }),
 
     // Movies
-    movies: () => apiRequest("movies/get_movies.php?limit=50"),
+    movies: () => apiRequest("movies?limit=50"),
 
-    movie: (id) => apiRequest(
-        `movies/get_movie_detail.php?id=${encodeURIComponent(id)}`
-    ),
+    movie: (id) => apiRequest(`movies/${encodeURIComponent(id)}`),
 
     // Reviews
     reviews: (movieId) => apiRequest(
-        `reviews/get_reviews.php?movie_id=${encodeURIComponent(movieId)}&page=1&limit=50`
+        `reviews?movie_id=${encodeURIComponent(movieId)}&page=1&limit=50`
     ),
 
-    createReview: (body) => apiRequest("reviews/create_review.php", {
+    createReview: (body) => apiRequest("reviews", {
         method: "POST",
         body: JSON.stringify(body)
     }),
 
-    editReview: (body) => apiRequest("reviews/edit_review.php", {
-        method: "POST",
-        body: JSON.stringify(body)
+    editReview: (body) => apiRequest(`reviews/${encodeURIComponent(body.review_id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ rating: body.rating, content: body.content })
     }),
 
-    deleteReview: (reviewId) => apiRequest("reviews/delete_review.php", {
-        method: "POST",
-        body: JSON.stringify({
-            review_id: Number(reviewId)
-        })
-    }),
+    deleteReview: (reviewId) => apiRequest(`reviews/${encodeURIComponent(reviewId)}`, { method: "DELETE" }),
 
     // Likes
-    toggleLike: (reviewId) => apiRequest("api/like.php", {
+    toggleLike: (reviewId) => apiRequest(`reviews/${encodeURIComponent(reviewId)}/like`, {
         method: "POST",
-        body: JSON.stringify({
-            review_id: Number(reviewId)
-        })
+        body: JSON.stringify({})
     }),
 
     // Comments
     comments: (reviewId) => apiRequest(
-        `api/comment.php?review_id=${encodeURIComponent(reviewId)}&page=1&limit=100`
+        `comments?review_id=${encodeURIComponent(reviewId)}&page=1&limit=100`
     ),
 
-    addComment: (reviewId, content) => apiRequest("api/comment.php", {
+    addComment: (reviewId, content) => apiRequest("comments", {
         method: "POST",
         body: JSON.stringify({
             review_id: Number(reviewId),
@@ -99,32 +91,19 @@ const API = {
         })
     }),
 
-    // Chat
-    messages: (afterId = 0) => apiRequest(
-        `api/get_messages.php?room_id=global&after_id=${afterId}&limit=50`
-    ),
-
-    sendMessage: (content) => apiRequest("api/send_message.php", {
-        method: "POST",
-        body: JSON.stringify({
-            room_id: "global",
-            content
-        })
-    }),
-
     // Session จากระบบสมาชิก
-    session: () => apiRequest("api/session.php"),
-    register: (body) => authRequest("api/register.php", body),
-    login: (body) => authRequest("api/login.php", body),
+    session: () => apiRequest("auth/session"),
+    register: (body) => authRequest("auth/register", body),
+    login: (body) => authRequest("auth/login", body),
     logout: async () => {
-        const result = await apiRequest("api/logout.php", {
+        const result = await apiRequest("auth/logout", {
             method: "POST",
             body: JSON.stringify({})
         });
         sessionStorage.removeItem("auth_token");
         return result;
     },
-    updateProfile: (body) => apiRequest("api/profile.php", {
+    updateProfile: (body) => apiRequest("auth/profile", {
         method: "POST",
         body: JSON.stringify(body)
     })
