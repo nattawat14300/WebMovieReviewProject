@@ -1,4 +1,3 @@
-
 /* store.js – เก็บข้อมูลที่โหลดจาก Node.js API ไว้ให้ Views ใช้แสดงผล */
 
 let D = {
@@ -16,7 +15,7 @@ const save = () => {}; // ข้อมูลจริงบันทึกผ่
 
 const $ = s => document.querySelector(s);
 
-const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -33,7 +32,7 @@ const OFFICIAL = {
     likes: 10
 };
 
-const userKey = n => String(n ?? "");
+const userKey = n => String(n == null ? "" : n);
 
 const U = n => D.reviews.filter(
     r => userKey(r.u) === userKey(n)
@@ -54,19 +53,18 @@ const LV = n => (
     U(n).length ? "Reviewer" :
     "Newbie"
 );
-
-const bdg = n => OF(n)
-    ? '<span class="badge">Official</span>'
-    : "";
+const bdg = n => OF(n) ?
+    '<span class="badge">Official</span>' :
+    "";
 
 const AV = m => {
     const r = D.reviews.filter(x => String(x.m) === String(m));
 
-    return r.length
-        ? (
+    return r.length ?
+        (
             r.reduce((a, x) => a + Number(x.s), 0) / r.length
-          ).toFixed(1)
-        : "–";
+        ).toFixed(1) :
+        "–";
 };
 
 const PU = (n, p) => U(n).filter(
@@ -96,127 +94,8 @@ function normalizeMovie(x, old) {
         x.title,
         Number(x.release_year) || "",
         x.genre || "",
-        old?.[4] || "",
-        x.description || old?.[5] || "",
-        x.poster_url || old?.[6] || moviePoster(x.id)
+        (old && old[4]) || "",
+        x.description || (old && old[5]) || "",
+        x.poster_url || (old && old[6]) || moviePoster(x.id)
     ];
-}
-
-
-/* แปลงข้อมูลรีวิวจาก Node.js API */
-
-function normalizeReview(x) {
-    const raw = String(x.content || "");
-    const split = raw.indexOf("\n");
-
-    const title = split >= 0
-        ? raw.slice(0, split).trim()
-        : "รีวิวจากสมาชิก";
-
-    const body = split >= 0
-        ? raw.slice(split).trim()
-        : raw;
-
-    const name = x.username ||
-        (x.is_mine ? String(D.me) : `สมาชิก ${x.user_id}`);
-
-    const count = Number(x.like_count) || 0;
-
-    return {
-        id: String(x.id),
-        u: String(name),
-        user_id: Number(x.user_id),
-        m: String(x.movie_id),
-        s: Number(x.rating),
-        t: title,
-        b: body,
-        at: Date.parse(x.created_at) || Date.now(),
-        like_count: count,
-        l: Array(count).fill(""),
-        liked_by_me: !!x.liked_by_me,
-        is_mine: !!x.is_mine,
-        c: [],
-        comment_count: Number(x.comment_count) || 0
-    };
-}
-
-
-/* โหลดข้อมูลเริ่มต้นจาก Node.js API */
-
-async function loadInitialData() {
-    const [session, movieData] = await Promise.all([
-        API.session(),
-        API.movies()
-    ]);
-
-    D.user = session.logged_in ? session.user : null;
-    D.userId = D.user ? Number(D.user.id) : null;
-    D.me = D.user ? D.user.username : null;
-
-    const oldMovies = typeof M !== "undefined" ? M : [];
-
-    M.splice(
-        0,
-        M.length,
-        ...(movieData.movies || []).map(x =>
-            normalizeMovie(
-                x,
-                oldMovies.find(m => String(m[0]) === String(x.id))
-            )
-        )
-    );
-
-    const reviewResults = await Promise.all(
-        M.map(m =>
-            API.reviews(m[0]).catch(() => ({
-                reviews: []
-            }))
-        )
-    );
-
-    D.reviews = reviewResults.flatMap(x =>
-        (x.reviews || []).map(normalizeReview)
-    );
-
-    D.users = {};
-
-    if (D.user) {
-        D.users[D.user.username] = {
-            bio: D.user.bio || "",
-            display_name: D.user.display_name,
-            role: D.user.role,
-            profile_picture: D.user.profile_picture
-        };
-    }
-
-    D.reviews.forEach(r => {
-        D.users[r.u] = D.users[r.u] || {
-            bio: ""
-        };
-    });
-
-    dataReady = true;
-}
-
-
-/* โหลดความคิดเห็นของรีวิวแต่ละรายการ */
-
-async function loadComments(reviewId) {
-    const data = await API.comments(reviewId);
-
-    const r = D.reviews.find(
-        x => String(x.id) === String(reviewId)
-    );
-
-    if (r) {
-        r.c = (data.comments || []).map(c => ({
-            u: c.username || `สมาชิก ${c.user_id}`,
-            t: c.content,
-            at: Date.parse(c.created_at) || Date.now()
-        }));
-
-        r.comment_count = r.c.length;
-    }
-
-    return r?.c || [];
 }
