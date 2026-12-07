@@ -1,6 +1,5 @@
-/* data.js – ข้อมูลหนังสำหรับแสดงผล, URL โปสเตอร์ และ ID ของ trailer */
+/* data.js – movie records, poster artwork, and official trailer links */
 
-// Metadata ของสื่อภายนอก แยกตาม movie ID เพื่อให้หน้าเว็บค้นหาได้ง่าย.
 const MOVIE_MEDIA = {
     "1": {
         poster: "https://upload.wikimedia.org/wikipedia/en/3/3b/Project_Hail_Mary_poster.jpg",
@@ -49,12 +48,10 @@ const MOVIE_MEDIA = {
     }
 };
 
-// คืน URL โปสเตอร์ของหนัง หรือ string ว่างเมื่อไม่มีข้อมูล.
 const moviePoster = id => MOVIE_MEDIA[String(id)]?.poster || "";
-// คืน YouTube video ID ของ trailer หรือ string ว่างเมื่อไม่มีข้อมูล.
 const movieTrailer = id => MOVIE_MEDIA[String(id)]?.trailer || "";
 
-/* รายการหนังเริ่มต้น/fallback; แต่ละแถวเรียงเป็น [id, title, year, genre, director, synopsis, poster URL]. */
+/* Movie data: [id, title, year, genre, director, synopsis, poster URL] */
 const M = [
     ["1", "Project Hail Mary", 2026, "Sci-Fi", "Phil Lord, Christopher Miller", "ครูวิทยาศาสตร์ตื่นขึ้นมาบนยานอวกาศเพียงลำพัง และต้องช่วยโลกให้รอด", moviePoster("1")],
     ["2", "Inception", 2010, "Sci-Fi", "Christopher Nolan", "ทีมโจรขโมยความลับผ่านความฝันของคนอื่น", moviePoster("2")],
@@ -67,13 +64,11 @@ const M = [
     ["9", "Coco", 2017, "Animation", "Lee Unkrich", "เด็กชายผู้รักดนตรีเดินทางไปยังดินแดนของผู้ล่วงลับ", moviePoster("9")]
 ];
 
-// ตัวเลือกแนวหนังที่ใช้ในตัวกรองหน้า Explore.
 const GEN = ["ทั้งหมด", "Sci-Fi", "Drama", "Animation", "Action", "Romance"];
 
-// ค้นหารายการหนังใน M ตาม ID และคืน undefined หากไม่พบ.
 const MV = id => M.find(m => String(m[0]) === String(id));
 
-/* สร้างรายการ trailer สำหรับหน้า Clips; แต่ละแถวคือ [movie id, ชื่อที่แสดง, YouTube video id]. */
+/* Official trailer data: [movie id, display title, YouTube video id] */
 const CL = M.map(m => [
     m[0],
     MOVIE_MEDIA[m[0]].trailerTitle,

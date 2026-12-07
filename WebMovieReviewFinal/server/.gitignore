@@ -1,4 +1,2 @@
-# Backend dependencies installed by npm; do not track generated package files.
 node_modules/
-# Local server settings may contain secrets and stay out of version control.
 .env

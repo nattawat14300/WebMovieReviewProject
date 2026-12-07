@@ -1,7 +1,6 @@
 
-/* app.js – ควบคุมการเปลี่ยนหน้า จัดการ input/action และประสาน API/Live Chat */
+/* app.js – Router และเชื่อม action กับ Node.js API */
 
-// เลือก view จาก hash ปัจจุบันและใส่ HTML ลงจุด mount #app.
 function draw() {
     const h = location.hash.slice(1) || "home";
     const i = h.indexOf("-");
@@ -20,7 +19,8 @@ function draw() {
         ch.scrollTop = ch.scrollHeight;
     }
 }
-// เตรียมข้อมูลที่จำเป็น, โหลดรายละเอียดเมื่อเปิดหน้าหนัง และเปิด/ปิดแชตตาม route.
+
+
 async function route() {
     sc = 0;
 
@@ -80,17 +80,14 @@ async function route() {
 }
 
 
-// เมื่อ hash เปลี่ยนให้เปลี่ยนหน้าและเลื่อนกลับไปด้านบน.
 addEventListener("hashchange", () => {
     route();
     window.scrollTo(0, 0);
 });
 
-// โหลด route แรกทันทีเมื่อ browser เปิดไฟล์ app.js.
 route();
 
 
-// แสดงข้อความผิดพลาดในฟอร์มที่เกี่ยวข้อง หรือใช้ alert หากไม่มีช่อง error.
 function showError(form, message) {
     const el = form.querySelector("#err") ||
                form.querySelector(".err");
@@ -103,7 +100,7 @@ function showError(form, message) {
 }
 
 
-/* ดึงรีวิวของหนังทุกเรื่องใหม่หลัง create/edit/delete แล้วสร้าง state ที่เกี่ยวข้องใหม่. */
+/* โหลดรีวิวใหม่จาก Node.js API */
 
 async function refreshReviews() {
     const results = await Promise.all(
@@ -128,7 +125,7 @@ async function refreshReviews() {
 }
 
 
-/* Event delegation สำหรับปุ่ม data-a: logout, review actions, like, filter, comment และ share. */
+/* จัดการปุ่มต่าง ๆ */
 
 document.addEventListener("click", async e => {
     const t = e.target.closest("[data-a]");
@@ -292,7 +289,7 @@ document.addEventListener("click", async e => {
 });
 
 
-/* ติดตามค่าค้นหา/เรียงหนังและอัปเดตตัวนับตัวอักษรของรีวิวแบบทันที. */
+/* จัดการช่องค้นหา */
 
 document.addEventListener("input", e => {
     const i = e.target.id;
@@ -315,7 +312,7 @@ document.addEventListener("input", e => {
 });
 
 
-/* ตรวจ form ID แล้วเรียก API สำหรับรีวิว, comment, chat, register, login หรือ profile. */
+/* จัดการการส่งฟอร์ม */
 
 document.addEventListener("submit", async e => {
     e.preventDefault();
@@ -448,7 +445,7 @@ else if (f.id === "fm") {
 
 let chatSocket = null;
 
-/* แปลงรูปแบบข้อความจาก server ให้ตรงกับ model ที่หน้าแชตใช้. */
+/* แปลงข้อมูลจาก Node.js API */
 function normalizeChatMessage(m) {
     return {
         id: Number(m.id),
@@ -458,7 +455,6 @@ function normalizeChatMessage(m) {
     };
 }
 
-// วาดข้อความแชตใหม่และรักษาตำแหน่ง scroll หากผู้ใช้อยู่ใกล้ข้อความล่าสุด.
 function renderChatMessages() {
     const box = $("#chat");
     if (!box) return;
@@ -468,7 +464,6 @@ function renderChatMessages() {
     if (nearBottom) box.scrollTop = box.scrollHeight;
 }
 
-// รวมข้อความตาม ID เพื่อป้องกันรายการซ้ำ เรียงตามเวลา และจำกัด state ล่าสุด 100 ข้อความ.
 function mergeChatMessages(messages) {
     const byId = new Map(D.chat.map(message => [Number(message.id), message]));
     for (const message of messages) {
@@ -481,7 +476,6 @@ function mergeChatMessages(messages) {
     renderChatMessages();
 }
 
-// ปิด socket เดิมเมื่อออกจาก Community หรือกำลังจะเชื่อมใหม่.
 function stopChatSocket() {
     if (chatSocket) {
         chatSocket.disconnect();
@@ -489,7 +483,7 @@ function stopChatSocket() {
     }
 }
 
-/* เปิดแชตเฉพาะเมื่ออยู่หน้า Community และล็อกอิน; รับประวัติ/ข้อความสดผ่าน Socket.IO. */
+/* เปิดแชตเมื่อเข้าหน้า community; Socket.IO ส่งข้อความทันทีโดยไม่ polling */
 function openCommunityChat() {
     const box = $("#chat");
     if (!box || !D.me) return;
@@ -508,20 +502,15 @@ function openCommunityChat() {
         auth: { token }
     });
 
-    // รับประวัติจาก server แล้วรวมกับรายการข้อความใน state.
     chatSocket.on("chat:history", messages => mergeChatMessages(messages));
-    // รับข้อความสดหนึ่งรายการแล้วรวมเข้ารายการโดยไม่ทำซ้ำ.
     chatSocket.on("chat:message", message => mergeChatMessages([message]));
-    // แสดงข้อความผิดพลาดที่ server ส่งมาในกล่องแชต.
     chatSocket.on("chat:error", data => {
         box.innerHTML = `<div class="mu s">${esc(data.error || "เกิดข้อผิดพลาดในแชต")}</div>`;
     });
-    // แจ้งข้อผิดพลาดเมื่อ token ใช้ไม่ได้หรือเชื่อมต่อ socket ไม่สำเร็จ.
     chatSocket.on("connect_error", error => {
         box.innerHTML = `<div class="mu s">${esc(error.message || "เชื่อมต่อ Live Chat ไม่สำเร็จ")}</div>`;
     });
     chatSocket.connect();
 }
 
-// ปิด connection เมื่อผู้ใช้ออกจากหรือปิดหน้าเว็บ.
 window.addEventListener("beforeunload", stopChatSocket);

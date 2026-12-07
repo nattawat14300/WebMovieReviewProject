@@ -1,8 +1,7 @@
-/* views.js – HTML template สำหรับหน้าจอแต่ละประเภทและ component ที่ใช้ซ้ำ */
+/* views.js – หน้าจอทั้ง 9 หน้า */
 
 /* ===== ส่วนประกอบหน้าจอ ===== */
 
-// สร้างแถบนำทางและแสดงปุ่มตามสถานะล็อกอิน.
 const nav = () => `
 <header class="wrap nav">
     <a class="logo" href="#home"><span class="dot"></span>คนรัก review</a>
@@ -20,7 +19,6 @@ const nav = () => `
     <a class="btn" href="#write">เขียนรีวิว</a>
 </header>`;
 
-// สร้างการ์ดหนังสำหรับรายการแนะนำและหน้า Explore.
 const pc = m => `
 <a href="#movie-${m[0]}">
     <div class="ph">${posterImage(m)}</div>
@@ -28,13 +26,11 @@ const pc = m => `
     <div class="mu s">${m[2]} · <span class="gd">★</span> ${AV(m[0])}</div>
 </a>`;
 
-// สร้างภาพโปสเตอร์ หรือใช้ชื่อหนังแทนเมื่อไม่มี URL ภาพ.
 const posterImage = m => m[6]
     ? `<img class="movie-poster" src="${esc(m[6])}"
         alt="โปสเตอร์ ${esc(m[1])}" loading="lazy" referrerpolicy="no-referrer">`
     : esc(m[1]);
 
-// สร้างการ์ดรีวิว พร้อมผู้เขียน คะแนน ปุ่ม Like และ action เจ้าของรีวิว.
 const rc = r => {
     const m = MV(r.m);
     if (!m) return "";
@@ -93,11 +89,9 @@ const rc = r => {
 </article>`;
 };
 
-// คืนรายการรีวิวที่เรียงจากใหม่ไปเก่า.
 const byNew = () =>
     [...D.reviews].sort((a, b) => b.at - a.at);
 
-// สร้างการ์ด trailer พร้อม thumbnail และลิงก์ YouTube.
 const cl = c => {
     const m = MV(c[0]);
     if (!m) return "";
@@ -117,7 +111,6 @@ const cl = c => {
 </a>`;
 };
 
-// ห่อเนื้อหาใน section ที่มีหัวข้อและใช้ซ้ำได้.
 const section = (t, body) =>
     `<h2 class="h2">${t}</h2>${body}`;
 
@@ -134,7 +127,7 @@ let per = "month";
 const oc = new Set();
 
 
-/* สร้างส่วนความคิดเห็นและแบบฟอร์มเพิ่ม comment ของรีวิว. */
+/* ===== Comments ===== */
 
 const cmts = r => `
 <div style="margin-top:14px;border-top:1px solid var(--bd);padding-top:14px;display:grid;gap:10px">
@@ -168,9 +161,8 @@ const cmts = r => `
 </div>`;
 
 
-/* สร้าง HTML ของข้อความแชตที่เก็บอยู่ใน state ปัจจุบัน. */
+/* ===== Live Chat ===== */
 
-// สร้างรายการ HTML โดย map ข้อความล่าสุดจาก D.chat เป็นแถวในกล่องแชต.
 const chatHtml = () =>
     D.chat.slice(-40).map(c => `
         <div class="s" style="margin-bottom:8px">
@@ -188,11 +180,10 @@ const chatHtml = () =>
     '<div class="mu s">ยังไม่มีข้อความ เริ่มคุยเป็นคนแรกได้เลย</div>';
 
 
-/* แต่ละ method คืน HTML สำหรับ route ที่ app.js เลือกตาม hash ใน URL. */
+/* ===== หน้าทั้งหมด ===== */
 
 const V = {
 
-    // หน้าแรก: แนะนำเว็บและจัดอันดับหนัง/รีวิวที่น่าสนใจ.
     home() {
         const f = M[0];
 
@@ -271,7 +262,6 @@ const V = {
     },
 
 
-    // หน้า Clips: แสดงวิดีโอตัวอย่างของหนัง.
     clips() {
         return `
 <section class="wrap" style="padding-top:36px">
@@ -281,7 +271,6 @@ const V = {
     },
 
 
-    // หน้า Explore: ค้นหา กรองแนว และเรียงรายการหนัง.
     explore() {
         return `
 <section class="wrap" style="padding-top:36px">
@@ -315,7 +304,6 @@ const V = {
     },
 
 
-    // หน้ารายละเอียดหนังตาม ID รวม trailer และรีวิว.
     movie(id) {
         const m = MV(id);
         if (!m) return nf();
@@ -390,7 +378,6 @@ const V = {
     },
 
 
-    // หน้าแบบฟอร์มเขียนรีวิว; รับ ID หนังที่เลือกไว้ได้.
     write(id) {
         if (!D.me) return V.login("กรุณาเข้าสู่ระบบก่อนเขียนรีวิว");
 
@@ -454,7 +441,6 @@ const V = {
     },
 
 
-    // หน้าชุมชน แสดงส่วน Live Chat และรายชื่อผู้รีวิวเด่น.
     community() {
         const r = ct === "new"
             ? byNew()
@@ -533,7 +519,6 @@ const V = {
     },
 
 
-    // หน้าโปรไฟล์และสถิติของผู้ใช้ที่ระบุ หรือผู้ใช้ปัจจุบัน.
     profile(n) {
         n = n || D.me;
 
@@ -542,7 +527,6 @@ const V = {
         const u = D.users[n];
         if (!u) return nf();
 
-        // สร้างช่องสถิติหนึ่งรายการบนการ์ดโปรไฟล์.
         const st = (l, v) => `
             <div>
                 <div class="mu s">${l}</div>
@@ -624,11 +608,9 @@ const V = {
     },
 
 
-    // หน้าอันดับผู้รีวิวตาม reputation และช่วงเวลาที่เลือก.
     ranking() {
         const r = ranked(per);
 
-        // สร้างการ์ดผู้รีวิวในตำแหน่งอันดับที่กำหนด.
         const pod = (n, i) => `
         <div class="card"
             style="flex:1 1 240px;text-align:center${i === 0 ? ";border:2px solid var(--gd)" : ""}">
@@ -694,7 +676,6 @@ const V = {
     },
 
 
-    // หน้าแบบฟอร์มเข้าสู่ระบบ พร้อมข้อความแจ้งผู้ใช้.
     login(msg) {
         return `
 <section class="wrap" style="max-width:480px;padding-top:56px">
@@ -726,7 +707,6 @@ const V = {
     },
 
 
-    // หน้าแบบฟอร์มสร้างบัญชีใหม่.
     register() {
         return `
 <section class="wrap" style="max-width:480px;padding-top:56px">
@@ -774,7 +754,6 @@ const V = {
 
 /* ===== หน้าที่ไม่พบ ===== */
 
-// แสดงหน้าสำรองเมื่อ route ที่ต้องการไม่มีใน V.
 const nf = () => `
 <section class="wrap" style="padding-top:48px">
     <h1>ไม่พบหน้านี้</h1>
@@ -784,7 +763,6 @@ const nf = () => `
 
 /* ===== ค้นหาและเรียงลำดับหนัง ===== */
 
-// กรอง M ด้วยแนว/คำค้น แล้วเรียงตามตัวเลือกปัจจุบันของหน้า Explore.
 function flt() {
     let r = M.filter(m =>
         (gen === "ทั้งหมด" || m[3] === gen) &&
@@ -792,7 +770,6 @@ function flt() {
             .includes(q.trim().toLowerCase())
     );
 
-    // นับจำนวนรีวิวของหนังหนึ่งเรื่องเพื่อใช้จัดอันดับผลการค้นหา.
     const n = m =>
         D.reviews.filter(x => String(x.m) === String(m[0])).length;
 
@@ -807,10 +784,8 @@ function flt() {
     return r;
 }
 
-// สร้างข้อความจำนวนผลลัพธ์หลังกรอง.
 const cnt = () => "พบหนัง " + flt().length + " เรื่อง";
 
-// สร้างรายการการ์ดหนังที่ผ่านตัวกรอง หรือข้อความเมื่อไม่พบผลลัพธ์.
 const lst = () =>
     flt().map(pc).join("") ||
     '<p class="mu">ไม่พบหนังที่ค้นหา</p>';
