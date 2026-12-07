@@ -1,4 +1,3 @@
-
 /* store.js – เก็บข้อมูลที่โหลดจาก Node.js API ไว้ให้ Views ใช้แสดงผล */
 
 // State ชั่วคราวของหน้าเว็บ; ข้อมูลถาวรต้องบันทึกผ่าน Node.js API.
@@ -21,7 +20,7 @@ const save = () => {}; // ข้อมูลจริงบันทึกผ่
 const $ = s => document.querySelector(s);
 
 // แปลงอักขระพิเศษเป็น HTML entities ก่อนนำข้อความผู้ใช้ไปใส่ใน HTML.
-const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({
+const esc = t => String(t ? ? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -42,7 +41,7 @@ const OFFICIAL = {
 };
 
 // ทำให้ค่า user key อยู่ในรูป string เพื่อเปรียบเทียบได้สม่ำเสมอ.
-const userKey = n => String(n ?? "");
+const userKey = n => String(n ? ? "");
 
 // คืนรีวิวทั้งหมดที่เขียนโดยผู้ใช้ชื่อ n.
 const U = n => D.reviews.filter(
@@ -69,19 +68,19 @@ const LV = n => (
 );
 
 // สร้าง badge เฉพาะผู้ที่ผ่านเกณฑ์ Official.
-const bdg = n => OF(n)
-    ? '<span class="badge">Official</span>'
-    : "";
+const bdg = n => OF(n) ?
+    '<span class="badge">Official</span>' :
+    "";
 
 // คำนวณคะแนนเฉลี่ยของหนังจากรีวิวที่โหลดอยู่.
 const AV = m => {
     const r = D.reviews.filter(x => String(x.m) === String(m));
 
-    return r.length
-        ? (
+    return r.length ?
+        (
             r.reduce((a, x) => a + Number(x.s), 0) / r.length
-          ).toFixed(1)
-        : "–";
+        ).toFixed(1) :
+        "–";
 };
 
 // เลือกรีวิวของผู้ใช้ทั้งหมดหรือตามช่วงเดือนที่ผ่านมา.
@@ -115,9 +114,9 @@ function normalizeMovie(x, old) {
         x.title,
         Number(x.release_year) || "",
         x.genre || "",
-        old?.[4] || "",
-        x.description || old?.[5] || "",
-        x.poster_url || old?.[6] || moviePoster(x.id)
+        old ? .[4] || "",
+        x.description || old ? .[5] || "",
+        x.poster_url || old ? .[6] || moviePoster(x.id)
     ];
 }
 
@@ -128,13 +127,13 @@ function normalizeReview(x) {
     const raw = String(x.content || "");
     const split = raw.indexOf("\n");
 
-    const title = split >= 0
-        ? raw.slice(0, split).trim()
-        : "รีวิวจากสมาชิก";
+    const title = split >= 0 ?
+        raw.slice(0, split).trim() :
+        "รีวิวจากสมาชิก";
 
-    const body = split >= 0
-        ? raw.slice(split).trim()
-        : raw;
+    const body = split >= 0 ?
+        raw.slice(split).trim() :
+        raw;
 
     const name = x.username ||
         (x.is_mine ? String(D.me) : `สมาชิก ${x.user_id}`);
@@ -237,5 +236,5 @@ async function loadComments(reviewId) {
         r.comment_count = r.c.length;
     }
 
-    return r?.c || [];
+    return r ? .c || [];
 }
