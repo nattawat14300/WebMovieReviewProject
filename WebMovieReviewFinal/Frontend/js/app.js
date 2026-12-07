@@ -20,6 +20,71 @@ function draw() {
 }
 
 
+/* แปลงรีวิวจากรูปแบบ API ให้ตรงกับข้อมูลที่หน้าเว็บใช้งาน */
+function normalizeReview(review) {
+    const content = String(review.content || "");
+    const parts = content.split(/\r?\n\r?\n/);
+    const title = parts.shift().trim();
+    const likeCount = Number(review.like_count) || 0;
+
+    return {
+        id: Number(review.id),
+        m: String(review.movie_id),
+        u: review.username || `สมาชิก ${review.user_id}`,
+        s: Number(review.rating) || 0,
+        t: title || "รีวิว",
+        b: parts.join("\n\n").trim() || content,
+        at: Date.parse(review.created_at) || Date.now(),
+        like_count: likeCount,
+        comment_count: Number(review.comment_count) || 0,
+        liked_by_me: Boolean(review.liked_by_me),
+        is_mine: Boolean(review.is_mine),
+        c: [],
+        l: Array(likeCount).fill("")
+    };
+}
+
+/* โหลดข้อมูลตั้งต้นจาก Node.js API ก่อนแสดงหน้าเว็บ */
+async function loadInitialData() {
+    dataReady = false;
+
+    const [movieData, sessionData] = await Promise.all([
+        API.movies(),
+        API.session()
+    ]);
+
+    if (!Array.isArray(movieData.movies)) {
+        throw new Error("รูปแบบรายการหนังจาก API ไม่ถูกต้อง");
+    }
+
+    const movies = movieData.movies.map(movie =>
+        normalizeMovie(movie, MV(movie.id))
+    );
+    M.splice(0, M.length, ...movies);
+
+    D.me = sessionData.logged_in && sessionData.user
+        ? sessionData.user.username
+        : null;
+    D.userId = sessionData.logged_in ? sessionData.user_id : null;
+    D.user = sessionData.logged_in ? sessionData.user : null;
+
+    if (!D.me) {
+        sessionStorage.removeItem("auth_token");
+    }
+
+    await refreshReviews();
+
+    if (D.me && D.user) {
+        D.users[D.me] = {
+            ...(D.users[D.me] || {}),
+            bio: D.user.bio || "",
+            display_name: D.user.display_name || D.me,
+            role: D.user.role || "user"
+        };
+    }
+
+    dataReady = true;
+}
 async function route() {
     sc = 0;
 
