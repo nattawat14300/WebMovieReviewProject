@@ -1,4 +1,3 @@
-
 /* app.js – Router และเชื่อม action กับ Node.js API */
 
 function draw() {
@@ -8,9 +7,9 @@ function draw() {
     const a = i < 0 ? "" : h.slice(i + 1);
 
     $("#app").innerHTML =
-        (p === "login" || p === "register"
-            ? '<header class="wrap nav"><a class="logo" href="#home"><span class="dot"></span>คนรัก review</a></header>'
-            : nav()) +
+        (p === "login" || p === "register" ?
+            '<header class="wrap nav"><a class="logo" href="#home"><span class="dot"></span>คนรัก review</a></header>' :
+            nav()) +
         (V[p] ? V[p](a || undefined) : nf());
 
     const ch = $("#chat");
@@ -55,10 +54,10 @@ async function route() {
 
         draw();
         if (location.hash.startsWith("#community")) {
-    await openCommunityChat();
-} else {
-    stopChatSocket();
-}
+            await openCommunityChat();
+        } else {
+            stopChatSocket();
+        }
 
     } catch (err) {
         const page = location.hash.slice(1).split("-")[0];
@@ -90,7 +89,7 @@ route();
 
 function showError(form, message) {
     const el = form.querySelector("#err") ||
-               form.querySelector(".err");
+        form.querySelector(".err");
 
     if (el) {
         el.textContent = message;
@@ -145,9 +144,7 @@ document.addEventListener("click", async e => {
             await loadInitialData();
             location.hash = "home";
             draw();
-        }
-
-        else if (a === "edit-review") {
+        } else if (a === "edit-review") {
             const review = D.reviews.find(
                 x => String(x.id) === String(t.dataset.id)
             );
@@ -189,9 +186,7 @@ document.addEventListener("click", async e => {
 
             await refreshReviews();
             draw();
-        }
-
-        else if (a === "delete-review") {
+        } else if (a === "delete-review") {
             const review = D.reviews.find(
                 x => String(x.id) === String(t.dataset.id)
             );
@@ -208,9 +203,7 @@ document.addEventListener("click", async e => {
             await API.deleteReview(review.id);
             await refreshReviews();
             draw();
-        }
-
-        else if (a === "like") {
+        } else if (a === "like") {
             if (!D.me) {
                 location.hash = "login";
                 return;
@@ -229,24 +222,16 @@ document.addEventListener("click", async e => {
             }
 
             draw();
-        }
-
-        else if (a === "g") {
+        } else if (a === "g") {
             gen = v;
             draw();
-        }
-
-        else if (a === "ct") {
+        } else if (a === "ct") {
             ct = v;
             draw();
-        }
-
-        else if (a === "per") {
+        } else if (a === "per") {
             per = v;
             draw();
-        }
-
-        else if (a === "cm") {
+        } else if (a === "cm") {
             const id = t.dataset.id;
 
             if (!oc.has(id)) {
@@ -257,9 +242,7 @@ document.addEventListener("click", async e => {
             }
 
             draw();
-        }
-
-        else if (a === "sh") {
+        } else if (a === "sh") {
             const r = D.reviews.find(
                 x => String(x.id) === String(t.dataset.id)
             );
@@ -272,9 +255,7 @@ document.addEventListener("click", async e => {
 
                 t.textContent = "คัดลอกลิงก์แล้ว";
             }
-        }
-
-        else if (a === "sc") {
+        } else if (a === "sc") {
             sc = +v;
 
             document.querySelectorAll('[data-a="sc"]')
@@ -362,30 +343,30 @@ document.addEventListener("submit", async e => {
         }
 
         // ส่งข้อความแชต
-else if (f.id === "fm") {
-    if (!D.me) {
-        location.hash = "login";
-        return;
-    }
+        else if (f.id === "fm") {
+            if (!D.me) {
+                location.hash = "login";
+                return;
+            }
 
-    const content = v.ct.trim();
+            const content = v.ct.trim();
 
-    if (!content) return;
+            if (!content) return;
 
-    if (!chatSocket || !chatSocket.connected) {
-        showError(f, "กำลังเชื่อมต่อ Live Chat กรุณารอสักครู่แล้วลองใหม่");
-        return;
-    }
+            if (!chatSocket || !chatSocket.connected) {
+                showError(f, "กำลังเชื่อมต่อ Live Chat กรุณารอสักครู่แล้วลองใหม่");
+                return;
+            }
 
-    chatSocket.timeout(7000).emit("chat:send", { content }, (timeoutError, result) => {
-        if (timeoutError || !result?.success) {
-            showError(f, result?.error || "ส่งข้อความไม่สำเร็จ กรุณาลองอีกครั้ง");
-            return;
+            chatSocket.timeout(7000).emit("chat:send", { content }, (timeoutError, result) => {
+                if (timeoutError || !result ? .success) {
+                    showError(f, result ? .error || "ส่งข้อความไม่สำเร็จ กรุณาลองอีกครั้ง");
+                    return;
+                }
+                f.reset();
+                showError(f, "");
+            });
         }
-        f.reset();
-        showError(f, "");
-    });
-}
 
         // สมัครสมาชิก
         else if (f.id === "fr") {
@@ -419,7 +400,7 @@ else if (f.id === "fm") {
         // แก้ไข Bio ของโปรไฟล์ปัจจุบัน
         else if (f.id === "fb") {
             const result = await API.updateProfile({
-                display_name: D.user?.display_name || D.me,
+                display_name: D.user ? .display_name || D.me,
                 bio: v.bio
             });
             D.user = result.user;
@@ -512,5 +493,6 @@ function openCommunityChat() {
     });
     chatSocket.connect();
 }
+
 
 window.addEventListener("beforeunload", stopChatSocket);

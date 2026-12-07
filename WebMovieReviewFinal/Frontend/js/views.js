@@ -1,7 +1,7 @@
 /* views.js – หน้าจอทั้ง 9 หน้า */
 
 /* ===== ส่วนประกอบหน้าจอ ===== */
-
+//ทำหน้าที่สร้าง Navigation Bar หรือแถบเมนูด้านบน
 const nav = () => `
 <header class="wrap nav">
     <a class="logo" href="#home"><span class="dot"></span>คนรัก review</a>
@@ -15,17 +15,29 @@ const nav = () => `
         ? `<a class="l" href="#profile">@${esc(D.me)}</a>
            <button class="btn gh" data-a="out">ออกจากระบบ</button>`
         : `<a class="btn gh" href="#login">เข้าสู่ระบบ</a>`
+        //ถ้ามีผู้ใช้ Login ระบบจะแสดงเมนูโปรไฟล์และออกจากระบบ ถ้ายังไม่ Login จะแสดงปุ่มเข้าสู่ระบบ
     }
     <a class="btn" href="#write">เขียนรีวิว</a>
 </header>`;
-
+// //รับข้อมูลหนัง 1 เรื่อง แล้วสร้างการ์ดหนังที่มี:
+// - โปสเตอร์
+// - ชื่อหนัง
+// - ปีที่ฉาย
+// - คะแนนเฉลี่ย
 const pc = m => `
 <a href="#movie-${m[0]}">
     <div class="ph">${posterImage(m)}</div>
     <div class="t">${esc(m[1])}</div>
     <div class="mu s">${m[2]} · <span class="gd">★</span> ${AV(m[0])}</div>
 </a>`;
-
+//ฟังก์ชัน rc(r) เป็นส่วนสำคัญของระบบรีวิว
+// ขั้นตอนการทำงาน:
+// 1. รับข้อมูลรีวิวเข้ามา
+// 2. ค้นหาหนังที่รีวิวนั้นเกี่ยวข้อง
+// 3. ตรวจสอบว่าเจ้าของเว็บเคยกด Like หรือยัง
+// 4. สร้าง HTML แสดงรีวิว
+// 5. สร้างปุ่ม Like, Comment และ Share
+// 6. ถ้าเป็นรีวิวของเจ้าของบัญชี จะแสดงปุ่มแก้ไขและลบ
 const posterImage = m => m[6]
     ? `<img class="movie-poster" src="${esc(m[6])}"
         alt="โปสเตอร์ ${esc(m[1])}" loading="lazy" referrerpolicy="no-referrer">`

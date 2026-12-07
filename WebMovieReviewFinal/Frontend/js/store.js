@@ -1,20 +1,20 @@
 /* store.js – เก็บข้อมูลที่โหลดจาก Node.js API ไว้ให้ Views ใช้แสดงผล */
 
 let D = {
-    me: null,
-    userId: null,
-    user: null,
-    users: {},
-    reviews: [],
-    chat: []
+    me: null, //ชื่อผู้ใช้งานที่ Login อยู่
+    userId: null, //id ผู้ใช้งานที่ Login อยู่
+    user: null, //ข้อมูลบัญชีปัจจุบัน
+    users: {}, //ข้อมูลผู้ใช้ที่ระบบนำมาใช้งาน
+    reviews: [], //รายการรีวิวทั้งหมดที่โหลดมา
+    chat: [] //ประวัติข้อความแชต
 };
 
-let dataReady = false;
-
+let dataReady = false; //const เป็น let เพราะข้อมูลเหล่านี้เปลี่ยนแปลงได้ เช่น เมื่อ Login ระบบต้องเปลี่ยน D.me จาก null เป็นชื่อผู้ใช้
+//ใช้ตรวจสอบว่าระบบโหลดข้อมูลเริ่มต้นเสร็จหรือยัง
 const save = () => {}; // ข้อมูลจริงบันทึกผ่าน Node.js API เท่านั้น
 
 const $ = s => document.querySelector(s);
-
+//คำสั่ง ?? เรียกว่า Nullish Coalescing ใช้กำหนดค่าเริ่มต้นเมื่อข้อมูลเป็น null หรือ undefinedส่วน .replace() คือคำสั่งค้นหาและแทนที่ข้อความ
 const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -36,22 +36,41 @@ const userKey = n => String(n == null ? "" : n);
 
 const U = n => D.reviews.filter(
     r => userKey(r.u) === userKey(n)
+    //ใช้ค้นหารีวิวทั้งหมดของสมาชิกคนหนึ่ง .filter() คือการกรองข้อมูลให้เหลือเฉพาะรายการที่ตรงกับเงื่อนไข
 );
 
 const LK = n => U(n).reduce(
     (a, r) => a + (Number(r.like_count) || 0),
     0
+    //     //ใช้รวมจำนวน Like ทั้งหมดที่ผู้ใช้ได้รับ
+
+    // คำสั่ง .reduce() ทำหน้าที่รวมข้อมูลหลายรายการให้กลายเป็นค่าเดียว
+
+    // ตัวอย่าง:
+
+    // ผู้ใช้มีรีวิว 3 รายการ ได้ Like 2, 5 และ 4 ครั้ง
+
+    // ผลรวมจะเท่ากับ 11 ครั้ง
 );
 
 const OF = n => (
     U(n).length >= OFFICIAL.reviews &&
     LK(n) >= OFFICIAL.likes
+    //     ใช้ตรวจสอบว่าผู้ใช้ผ่านเกณฑ์ Official หรือไม่
+    // - && หมายถึง AND ต้องเป็นจริงทั้งสองเงื่อนไข
+    // - .length ใช้นับจำนวนรายการ
 );
 
 const LV = n => (
     OF(n) ? "Official" :
     U(n).length ? "Reviewer" :
     "Newbie"
+    //นี่คือตัวอย่างการใช้ Ternary Operator หรือการเขียนเงื่อนไขแบบย่อ
+
+    // ระบบจะแสดงระดับดังนี้:
+    // - ผ่านเกณฑ์ Official = Official
+    // - มีรีวิวแล้วแต่ยังไม่ผ่าน = Reviewer
+    // - ยังไม่มีรีวิว = Newbie
 );
 const bdg = n => OF(n) ?
     '<span class="badge">Official</span>' :

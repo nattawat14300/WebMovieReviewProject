@@ -1,13 +1,13 @@
-
 /* api.js – เชื่อม Frontend กับ Node.js API */
 
 const API_BASE = "/api";
 const CHAT_SOCKET_URL = location.origin;
 
-async function apiRequest(path, options = {}) {
+async function apiRequest(path, options = {}) { //สามารถรอการตอบกลับจาก Server โดยไม่ต้องหยุดการทำงานของ JavaScript ทั้งเว็บไซต์ ส่วน await ใช้รอผลของคำสั่งที่ต้องใช้เวลา เช่น การส่ง Request ไปยัง Server
     const token = sessionStorage.getItem("auth_token");
+    //ดึง Token ที่บันทึกไว้หลังจาก Login สำเร็จ Token ใช้ยืนยันว่าผู้ใช้งานเป็นใคร
     const response = await fetch(`${API_BASE}/${path}`, {
-        // Auth is carried in sessionStorage per tab, not the shared browser cookie.
+        // fetch() เป็นคำสั่งของ JavaScript ที่ใช้ติดต่อกับ URL หรือ Server
         credentials: "omit",
         headers: {
             "Content-Type": "application/json",
@@ -17,7 +17,7 @@ async function apiRequest(path, options = {}) {
         ...options
     });
 
-    const data = await response.json().catch(() => ({
+    const data = await response.json().catch(() => ({ //เมื่อ Server ส่งข้อมูลกลับมา JavaScript จะแปลง JSON ให้เป็น JavaScript Object เพื่อนำไปใช้ต่อ
         success: false,
         error: "Invalid server response"
     }));
@@ -49,7 +49,7 @@ const API = {
         method: "POST",
         body: JSON.stringify(body)
     }),
-
+    //ดึงรายระเอียดต่างๆใน database
     // Movies
     movies: () => apiRequest("movies?limit=50"),
 
@@ -95,7 +95,7 @@ const API = {
     session: () => apiRequest("auth/session"),
     register: (body) => authRequest("auth/register", body),
     login: (body) => authRequest("auth/login", body),
-    logout: async () => {
+    logout: async() => {
         const result = await apiRequest("auth/logout", {
             method: "POST",
             body: JSON.stringify({})
