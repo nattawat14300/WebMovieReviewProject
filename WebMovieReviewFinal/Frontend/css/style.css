@@ -1,3 +1,4 @@
+/* Shared design tokens and safe-area spacing for mobile devices. */
 :root {
     --bg: #151515;
     --sf: #212121;
@@ -13,10 +14,12 @@
     padding-bottom: env(safe-area-inset-bottom, 0px)
 }
 
+/* Use border-box sizing so component dimensions include padding and borders. */
 * {
     box-sizing: border-box
 }
 
+/* Global page defaults: dark background, light text, and the Thai Prompt font. */
 body {
     margin: 0;
     background: var(--bg);
@@ -30,6 +33,7 @@ a {
     text-decoration: none
 }
 
+/* Centered content container and primary navigation/header styles. */
 .wrap {
     max-width: 1200px;
     margin: 0 auto;
@@ -73,6 +77,7 @@ a {
     flex: 1
 }
 
+/* Buttons, cards, muted text, badges, avatars, and reusable layout rows. */
 .btn {
     white-space: nowrap;
     display: inline-flex;
@@ -151,6 +156,7 @@ a {
     font-weight: 700
 }
 
+/* Movie poster and video-thumbnail containers; preserve poster/video ratios. */
 .ph {
     background: #2c2c2c;
     aspect-ratio: 2/3;
@@ -210,6 +216,7 @@ a {
     border: 0
 }
 
+/* Rating/progress visuals and common heading sizes. */
 .bar {
     height: 10px;
     border-radius: 999px;
@@ -234,6 +241,7 @@ h1 {
     margin: 40px 0 16px
 }
 
+/* Responsive grids, filter chips, and form input controls. */
 .g {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -276,6 +284,7 @@ h1 {
     margin-top: 8px
 }
 
+/* Review metadata, stacked forms, error messages, and data tables. */
 .rt {
     display: flex;
     justify-content: space-between;

@@ -2,12 +2,14 @@
 -- Import into phpMyAdmin once when setting up a fresh local database.
 -- Keep the table names and 1-10 rating scale aligned with the current API.
 
+-- Create/select the database using Unicode settings for Thai and international movie text.
 CREATE DATABASE IF NOT EXISTS `movie_review_test`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
 USE `movie_review_test`;
 
+-- Accounts and profile data; username and email are unique login identifiers.
 CREATE TABLE IF NOT EXISTS `users` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `username` VARCHAR(50) NOT NULL,
@@ -24,6 +26,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `uq_users_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Movie catalog used by movie detail, search, and review relationships.
 CREATE TABLE IF NOT EXISTS `movies` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `title` VARCHAR(255) NOT NULL,
@@ -38,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `movies` (
   KEY `idx_movies_genre` (`genre`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- User-written movie reviews; one review per user/movie pair and rating from 1 to 10.
 CREATE TABLE IF NOT EXISTS `reviews` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `movie_id` INT NOT NULL,
@@ -57,6 +61,7 @@ CREATE TABLE IF NOT EXISTS `reviews` (
     ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Reactions to reviews; user_id can become NULL if an account is deleted.
 CREATE TABLE IF NOT EXISTS `likes` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `user_id` INT DEFAULT NULL,
@@ -71,6 +76,7 @@ CREATE TABLE IF NOT EXISTS `likes` (
     ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Comments belong to both a user and a review; deleting a review removes its comments.
 CREATE TABLE IF NOT EXISTS `comments` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `user_id` INT NOT NULL,
@@ -87,6 +93,7 @@ CREATE TABLE IF NOT EXISTS `comments` (
     ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Live Chat history; sender_id can become NULL if the sender account is deleted.
 CREATE TABLE IF NOT EXISTS `messages` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `room_id` VARCHAR(50) NOT NULL DEFAULT 'global',
@@ -100,6 +107,7 @@ CREATE TABLE IF NOT EXISTS `messages` (
     ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Login sessions store only a token hash and expiry, never the raw bearer token.
 CREATE TABLE IF NOT EXISTS `user_sessions` (
   `token_hash` CHAR(64) NOT NULL,
   `user_id` INT NOT NULL,

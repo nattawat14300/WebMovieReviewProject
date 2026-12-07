@@ -40,3 +40,23 @@ npm start
 | `WebMovieReviewFinal/Database` | โครงสร้างฐานข้อมูลและข้อมูลหนังตัวอย่าง |
 
 ระบบเดิมใช้รหัสผ่าน bcrypt จึงยังเข้าสู่ระบบด้วยบัญชีเดิมได้ ส่วน Node.js จะสร้างตาราง session สำหรับแยกบัญชีของแต่ละ Tab โดยอัตโนมัติเมื่อเริ่มระบบ
+
+## อธิบายไฟล์สำคัญ
+
+- `package.json` กำหนด workspace ของ server และคำสั่ง `npm start` ที่ใช้เปิดเว็บ
+- `package-lock.json` ล็อกเวอร์ชัน dependency ที่ npm ติดตั้งเพื่อให้ติดตั้งซ้ำได้ใกล้เคียงกัน
+- `WebMovieReviewFinal/server/package.json` ระบุไลบรารีของ Backend: Express, mysql2, bcryptjs และ Socket.IO
+- `WebMovieReviewFinal/server/.env.example` เป็นแม่แบบการตั้งค่าพอร์ตและการเชื่อมต่อ MySQL ให้คัดลอกเป็น `.env`
+- `WebMovieReviewFinal/Frontend/index.html` เป็นจุดเริ่มหน้าเว็บและกำหนดลำดับโหลดไฟล์ CSS/JavaScript
+- `Frontend/css/style.css` กำหนดหน้าตาและ layout ของเว็บ
+- `Frontend/js/data.js` เก็บ metadata หนัง โปสเตอร์ และ trailer ตัวอย่าง
+- `Frontend/js/api.js` รวมฟังก์ชันที่เรียก REST API และแนบ session token
+- `Frontend/js/store.js` เก็บ state ชั่วคราวและแปลงข้อมูลจาก API ให้หน้าเว็บใช้
+- `Frontend/js/views.js` สร้าง HTML ของแต่ละหน้าและส่วนประกอบที่ใช้ซ้ำ
+- `Frontend/js/app.js` ควบคุม route และเชื่อมการกระทำของผู้ใช้กับ API/Live Chat
+- `WebMovieReviewFinal/server/server.js` รวม Express routes, session, MySQL, Socket.IO และการเริ่ม/ปิด server
+- `WebMovieReviewFinal/Database/schema.sql` สร้างฐานข้อมูล ตาราง และความสัมพันธ์
+- `WebMovieReviewFinal/Database/seed_movies.sql` เติมข้อมูลหนังตัวอย่างและ poster URL ที่ขาด
+- `.gitignore` และ `server/.gitignore` กันไฟล์ติดตั้งและไฟล์ลับ `.env` ไม่ให้ถูก commit
+
+> ไฟล์ `package.json` และ `package-lock.json` เป็น JSON มาตรฐาน ซึ่งไม่รองรับ comment ภายในไฟล์ การใส่ `//` หรือ `/* ... */` จะทำให้ npm อ่านไฟล์ไม่ได้ จึงอธิบายหน้าที่ไว้ใน README นี้แทน ส่วนไฟล์ใน `node_modules` เป็น dependency ที่ติดตั้งจาก npm ไม่ใช่ซอร์สโค้ดของโปรเจกต์

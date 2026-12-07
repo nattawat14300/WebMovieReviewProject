@@ -1,6 +1,7 @@
 
 /* store.js – เก็บข้อมูลที่โหลดจาก Node.js API ไว้ให้ Views ใช้แสดงผล */
 
+// State ชั่วคราวของหน้าเว็บ; ข้อมูลถาวรต้องบันทึกผ่าน Node.js API.
 let D = {
     me: null,
     userId: null,
@@ -10,12 +11,16 @@ let D = {
     chat: []
 };
 
+// ระบุว่าโหลด session, หนัง และรีวิวชุดแรกเสร็จแล้วหรือยัง.
 let dataReady = false;
 
+// คงชื่อ save ไว้ให้ส่วน UI เดิมเรียกได้; ไม่บันทึกลง browser เพราะ server เป็นแหล่งข้อมูลจริง.
 const save = () => {}; // ข้อมูลจริงบันทึกผ่าน Node.js API เท่านั้น
 
+// ค้น element แรกที่ตรงกับ CSS selector.
 const $ = s => document.querySelector(s);
 
+// แปลงอักขระพิเศษเป็น HTML entities ก่อนนำข้อความผู้ใช้ไปใส่ใน HTML.
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -24,41 +29,51 @@ const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({
     "'": "&#39;"
 }[c]));
 
+// แสดงวันที่ตาม locale ภาษาไทย.
 const date = t => new Date(t).toLocaleDateString("th-TH");
 
+// สร้างตัวอักษรย่อสำหรับ avatar จากชื่อผู้ใช้.
 const ini = n => esc(String(n || "สมาชิก").slice(0, 1).toUpperCase());
 
+// จำนวนรีวิวและ likes ที่ต้องสะสมเพื่อแสดงสถานะ Official ใน UI.
 const OFFICIAL = {
     reviews: 3,
     likes: 10
 };
 
+// ทำให้ค่า user key อยู่ในรูป string เพื่อเปรียบเทียบได้สม่ำเสมอ.
 const userKey = n => String(n ?? "");
 
+// คืนรีวิวทั้งหมดที่เขียนโดยผู้ใช้ชื่อ n.
 const U = n => D.reviews.filter(
     r => userKey(r.u) === userKey(n)
 );
 
+// รวมจำนวน likes ที่รีวิวทั้งหมดของผู้ใช้ได้รับ.
 const LK = n => U(n).reduce(
     (a, r) => a + (Number(r.like_count) || 0),
     0
 );
 
+// ตรวจว่าได้เกณฑ์ Official จากจำนวนรีวิวและยอด like แล้วหรือไม่.
 const OF = n => (
     U(n).length >= OFFICIAL.reviews &&
     LK(n) >= OFFICIAL.likes
 );
 
+// คืนชื่อระดับผู้รีวิวตามกิจกรรมที่พบในข้อมูลปัจจุบัน.
 const LV = n => (
     OF(n) ? "Official" :
     U(n).length ? "Reviewer" :
     "Newbie"
 );
 
+// สร้าง badge เฉพาะผู้ที่ผ่านเกณฑ์ Official.
 const bdg = n => OF(n)
     ? '<span class="badge">Official</span>'
     : "";
 
+// คำนวณคะแนนเฉลี่ยของหนังจากรีวิวที่โหลดอยู่.
 const AV = m => {
     const r = D.reviews.filter(x => String(x.m) === String(m));
 
@@ -69,15 +84,18 @@ const AV = m => {
         : "–";
 };
 
+// เลือกรีวิวของผู้ใช้ทั้งหมดหรือตามช่วงเดือนที่ผ่านมา.
 const PU = (n, p) => U(n).filter(
     r => p === "all" || Date.now() - r.at < 2592e6
 );
 
+// รวมยอด reputation (likes) ของรีวิวในช่วงเวลาที่เลือก.
 const PL = (n, p) => PU(n, p).reduce(
     (a, r) => a + (Number(r.like_count) || 0),
     0
 );
 
+// สร้างรายชื่อผู้รีวิวและเรียงตาม likes ก่อน แล้วจึงตามจำนวนรีวิว.
 const ranked = (p = "all") => Object.keys(D.users)
     .filter(n => PU(n, p).length)
     .sort((a, b) =>
@@ -85,10 +103,11 @@ const ranked = (p = "all") => Object.keys(D.users)
         PU(b, p).length - PU(a, p).length
     );
 
+// ไอคอน checkmark ที่ใช้ซ้ำในส่วนแสดงผล.
 const CK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
 
-/* แปลงข้อมูลหนังจาก Node.js API ให้เป็นรูปแบบที่ Frontend ใช้ */
+/* แปลงข้อมูลหนังจาก Node.js API ให้เป็น array รูปแบบเดิมที่หน้าเว็บใช้อยู่ */
 
 function normalizeMovie(x, old) {
     return [
@@ -103,7 +122,7 @@ function normalizeMovie(x, old) {
 }
 
 
-/* แปลงข้อมูลรีวิวจาก Node.js API */
+/* แปลง review JSON จาก server เป็น object ที่ views.js ใช้ พร้อมสถานะเจ้าของ/like */
 
 function normalizeReview(x) {
     const raw = String(x.content || "");
@@ -141,7 +160,7 @@ function normalizeReview(x) {
 }
 
 
-/* โหลดข้อมูลเริ่มต้นจาก Node.js API */
+/* โหลด session, หนัง และรีวิวทั้งหมด แล้วเติม state D ให้หน้าเว็บพร้อม render */
 
 async function loadInitialData() {
     const [session, movieData] = await Promise.all([
@@ -199,7 +218,7 @@ async function loadInitialData() {
 }
 
 
-/* โหลดความคิดเห็นของรีวิวแต่ละรายการ */
+/* โหลดความคิดเห็นจาก API แล้วอัปเดต comment list และจำนวนในรีวิวที่ตรงกัน */
 
 async function loadComments(reviewId) {
     const data = await API.comments(reviewId);

@@ -1,12 +1,15 @@
+// Node.js modules สำหรับ hash token, อ่านไฟล์ config, resolve path และเปิด browser บน Windows.
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
+// ไลบรารีหลักของ Backend: Express, MySQL promise API, password hash และ Socket.IO.
 const express = require("express");
 const mysql = require("mysql2/promise");
 const bcrypt = require("bcryptjs");
 const { Server } = require("socket.io");
 
+// อ่านคู่ KEY=VALUE จาก server/.env โดยไม่เขียนทับค่าที่ตั้งมาจาก environment แล้ว.
 function loadEnvFile() {
     const envPath = path.join(__dirname, ".env");
     if (!fs.existsSync(envPath)) return;
@@ -18,13 +21,16 @@ function loadEnvFile() {
     }
 }
 
+// โหลดค่ากำหนดก่อนสร้าง database pool และ HTTP server.
 loadEnvFile();
 
+// PORT/HOST ใช้กำหนด address ของเว็บ; activePort เก็บพอร์ตที่ใช้งานจริงกรณีพอร์ตเริ่มต้นไม่ว่าง.
 const port = Number(process.env.PORT || 3000);
 let activePort = port;
 const host = process.env.HOST || "127.0.0.1";
 const appRoot = path.resolve(__dirname, "..");
 const frontendRoot = path.join(appRoot, "Frontend");
+// Connection pool สำหรับให้ทุก route ใช้ query MySQL ร่วมกัน.
 const pool = mysql.createPool({
     host: process.env.DB_HOST || "127.0.0.1",
     port: Number(process.env.DB_PORT || 3306),
@@ -36,15 +42,20 @@ const pool = mysql.createPool({
     charset: "utf8mb4"
 });
 
+// สร้าง Express app และจำกัดขนาด request body ก่อนเข้าสู่ API routes.
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "32kb" }));
 app.use(express.urlencoded({ extended: false, limit: "32kb" }));
 
+// ห่อ async route เพื่อส่ง Promise rejection ไปยัง error middleware กลาง.
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+// ส่ง error response ในรูป JSON มาตรฐานเดียวกันทั้ง API.
 const fail = (res, status, error) => res.status(status).json({ success: false, error });
+// แปลง session token เป็น SHA-256 ก่อนใช้ค้นหาในฐานข้อมูล.
 const digestToken = token => crypto.createHash("sha256").update(token).digest("hex");
 
+// ตรวจ token กับ session ที่ยังไม่หมดอายุและคืนข้อมูลผู้ใช้.
 async function getUserByToken(token) {
     if (typeof token !== "string" || token.length < 32 || token.length > 256) return null;
     const [rows] = await pool.execute(
@@ -56,12 +67,14 @@ async function getUserByToken(token) {
     return rows[0] || null;
 }
 
+// Middleware สำหรับ endpoint ที่ให้ผู้ใช้ไม่ล็อกอินดูได้ แต่แนบ req.user เมื่อ token ถูกต้อง.
 const optionalUser = asyncRoute(async (req, _res, next) => {
     const match = String(req.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{32,256})$/);
     req.user = match ? await getUserByToken(match[1]) : null;
     next();
 });
 
+// Middleware บังคับล็อกอิน; ถ้า token ไม่ถูกต้องให้ตอบ 401 ก่อนเข้า route.
 const requireUser = asyncRoute(async (req, res, next) => {
     const match = String(req.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{32,256})$/);
     req.user = match ? await getUserByToken(match[1]) : null;
@@ -69,10 +82,12 @@ const requireUser = asyncRoute(async (req, res, next) => {
     next();
 });
 
+// สุ่ม bearer token ที่คาดเดายากสำหรับ session ใหม่.
 function issueToken() {
     return crypto.randomBytes(32).toString("base64url");
 }
 
+// บันทึก hash ของ token พร้อม user และวันหมดอายุ แล้วคืน token จริงให้ browser.
 async function createSession(userId, res) {
     const token = issueToken();
     await pool.execute(
@@ -83,9 +98,10 @@ async function createSession(userId, res) {
     return token;
 }
 
+// Health check สำหรับตรวจว่า Node.js service ตอบสนองอยู่.
 app.get("/health", (_req, res) => res.json({ success: true, service: "movie-review-platform" }));
 
-// Authentication: each browser tab keeps its own bearer token in sessionStorage.
+// คืนสถานะล็อกอินของแท็บปัจจุบันโดยไม่บังคับให้มีผู้ใช้.
 app.get("/api/auth/session", optionalUser, (req, res) => res.json({
     success: true,
     logged_in: Boolean(req.user),
@@ -93,6 +109,7 @@ app.get("/api/auth/session", optionalUser, (req, res) => res.json({
     user: req.user || null
 }));
 
+// สมัครผู้ใช้ใหม่: validate input, hash password, insert user และสร้าง session.
 app.post("/api/auth/register", asyncRoute(async (req, res) => {
     const username = String(req.body.username || "").trim();
     const email = String(req.body.email || "").trim();
@@ -119,6 +136,7 @@ app.post("/api/auth/register", asyncRoute(async (req, res) => {
     }
 }));
 
+// เข้าสู่ระบบด้วย username/email; ตรวจ bcrypt หรือ legacy scrypt แล้วออก session.
 app.post("/api/auth/login", asyncRoute(async (req, res) => {
     const identifier = String(req.body.identifier || "").trim();
     const password = String(req.body.password || "");
@@ -139,12 +157,14 @@ app.post("/api/auth/login", asyncRoute(async (req, res) => {
     res.json({ success: true, user: users[0], session_token: await createSession(user.id, res) });
 }));
 
+// ออกจากระบบโดยลบ session hash ของ token ที่แนบมา.
 app.post("/api/auth/logout", optionalUser, asyncRoute(async (req, res) => {
     const match = String(req.get("authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{32,256})$/);
     if (match) await pool.execute("DELETE FROM user_sessions WHERE token_hash = ?", [digestToken(match[1])]);
     res.json({ success: true });
 }));
 
+// อ่านหรือแก้ไขโปรไฟล์ของผู้ใช้ที่ยืนยันตัวตนแล้ว.
 app.route("/api/auth/profile")
     .get(requireUser, (_req, res) => res.json({ success: true, user: _req.user }))
     .post(requireUser, asyncRoute(async (req, res) => {
@@ -159,7 +179,7 @@ app.route("/api/auth/profile")
         res.json({ success: true, user: users[0] });
     }));
 
-// Movies
+// ค้น/กรอง/แบ่งหน้ารายการหนัง พร้อมคะแนนเฉลี่ยและจำนวนรีวิว.
 app.get("/api/movies", asyncRoute(async (req, res) => {
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -181,6 +201,7 @@ app.get("/api/movies", asyncRoute(async (req, res) => {
     res.json({ success: true, page, limit, total: Number(countRows[0].total), movies });
 }));
 
+// อ่านรายละเอียดหนังตาม ID พร้อมคะแนนและจำนวนรีวิว.
 app.get("/api/movies/:id", asyncRoute(async (req, res) => {
     const [rows] = await pool.execute(
         `SELECT m.id, m.title, m.description, m.genre, m.release_year, m.poster_url,
@@ -192,7 +213,7 @@ app.get("/api/movies/:id", asyncRoute(async (req, res) => {
     res.json({ success: true, movie: rows[0] });
 }));
 
-// Reviews and their reaction/comment counts
+// อ่านรีวิวของหนัง พร้อมชื่อผู้เขียน จำนวน like/comment และสถานะของผู้ใช้ปัจจุบัน.
 app.get("/api/reviews", optionalUser, asyncRoute(async (req, res) => {
     const movieId = Number(req.query.movie_id);
     if (!Number.isInteger(movieId) || movieId <= 0) return fail(res, 400, "Invalid movie_id");
@@ -212,6 +233,7 @@ app.get("/api/reviews", optionalUser, asyncRoute(async (req, res) => {
     res.json({ success: true, page, limit, reviews });
 }));
 
+// สร้างรีวิวใหม่สำหรับผู้ใช้ที่ล็อกอิน; schema จำกัดหนึ่งรีวิวต่อ user ต่อ movie.
 app.post("/api/reviews", requireUser, asyncRoute(async (req, res) => {
     const movieId = Number(req.body.movie_id), rating = Number(req.body.rating), content = String(req.body.content || "").trim();
     if (!Number.isInteger(movieId) || movieId <= 0) return fail(res, 400, "Invalid movie_id");
@@ -228,6 +250,7 @@ app.post("/api/reviews", requireUser, asyncRoute(async (req, res) => {
     }
 }));
 
+// แก้คะแนน/เนื้อหาเฉพาะรีวิวที่ผู้ใช้ปัจจุบันเป็นเจ้าของ.
 app.patch("/api/reviews/:id", requireUser, asyncRoute(async (req, res) => {
     const id = Number(req.params.id), rating = Number(req.body.rating), content = String(req.body.content || "").trim();
     if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(rating) || rating < 1 || rating > 10 || !content || [...content].length > 5000) return fail(res, 400, "ข้อมูลรีวิวไม่ถูกต้อง");
@@ -240,6 +263,7 @@ app.patch("/api/reviews/:id", requireUser, asyncRoute(async (req, res) => {
     res.json({ success: true });
 }));
 
+// ลบรีวิวเฉพาะเมื่อผู้ใช้ปัจจุบันเป็นเจ้าของ.
 app.delete("/api/reviews/:id", requireUser, asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
     const [result] = await pool.execute("DELETE FROM reviews WHERE id = ? AND user_id = ?", [id, req.user.id]);
@@ -250,6 +274,7 @@ app.delete("/api/reviews/:id", requireUser, asyncRoute(async (req, res) => {
     res.json({ success: true });
 }));
 
+// GET สถานะ Like; POST สลับ Like/Unlike ของผู้ใช้ที่ล็อกอิน.
 app.route("/api/reviews/:id/like")
     .get(optionalUser, asyncRoute(async (req, res) => {
         const reviewId = Number(req.params.id);
@@ -273,6 +298,7 @@ app.route("/api/reviews/:id/like")
         res.json({ success: true, like_count: Number(countRows[0].n), liked: Boolean(likedRows[0]) });
     }));
 
+// อ่านความคิดเห็นของรีวิวตามลำดับเวลา พร้อมแบ่งหน้า.
 app.get("/api/comments", asyncRoute(async (req, res) => {
     const reviewId = Number(req.query.review_id);
     if (!Number.isInteger(reviewId) || reviewId <= 0) return fail(res, 400, "Invalid review_id");
@@ -287,6 +313,7 @@ app.get("/api/comments", asyncRoute(async (req, res) => {
     res.json({ success: true, page, comments });
 }));
 
+// เพิ่มความคิดเห็นใหม่โดยผู้ใช้ที่ล็อกอินและตรวจความยาวก่อนบันทึก.
 app.post("/api/comments", requireUser, asyncRoute(async (req, res) => {
     const reviewId = Number(req.body.review_id), content = String(req.body.content || "").trim();
     if (!Number.isInteger(reviewId) || reviewId <= 0) return fail(res, 400, "Invalid review_id");
@@ -301,7 +328,7 @@ app.post("/api/comments", requireUser, asyncRoute(async (req, res) => {
     }
 }));
 
-// Socket.IO live chat uses the same Node.js account sessions as the HTTP API.
+// สร้าง HTTP server ร่วมกับ Express เพื่อให้ Socket.IO และเว็บใช้พอร์ตเดียวกัน.
 const httpServer = require("node:http").createServer(app);
 const io = new Server(httpServer, {
     cors: {
@@ -309,6 +336,7 @@ const io = new Server(httpServer, {
         methods: ["GET", "POST"]
     }
 });
+// เมื่อพอร์ตไม่ว่างให้ลองพอร์ตถัดไป; error อื่นให้ปิด pool และจบ process.
 httpServer.on("error", error => {
     if (error.code === "EADDRINUSE" && activePort < port + 10) {
         const previousPort = activePort;
@@ -320,6 +348,7 @@ httpServer.on("error", error => {
     console.error("เปิดเว็บไม่สำเร็จ:", error.message);
     pool.end().finally(() => process.exit(1));
 });
+// Socket middleware ตรวจ session token ก่อนให้ผู้ใช้เชื่อมต่อ Live Chat.
 io.use(async (socket, next) => {
     try {
         const user = await getUserByToken(socket.handshake.auth?.token);
@@ -330,6 +359,7 @@ io.use(async (socket, next) => {
     } catch (error) { next(new Error("ตรวจสอบบัญชีไม่สำเร็จ")); }
 });
 
+// โหลดข้อความล่าสุด 50 รายการของห้อง global สำหรับผู้ที่เพิ่งเชื่อมต่อ.
 async function recentMessages() {
     const [rows] = await pool.execute(
         `SELECT m.id, m.room_id, m.sender_id, m.content, m.created_at,
@@ -340,9 +370,11 @@ async function recentMessages() {
     return rows;
 }
 
+// เมื่อเชื่อมต่อสำเร็จ เข้าห้อง global ส่งประวัติ และลงทะเบียน event รับข้อความ.
 io.on("connection", socket => {
     socket.join("global");
     recentMessages().then(messages => socket.emit("chat:history", messages)).catch(error => console.error("โหลดประวัติแชตไม่สำเร็จ:", error.message));
+    // ตรวจข้อความ/session, บันทึกข้อความ และ broadcast ให้ผู้ใช้ทุกคนในห้อง.
     socket.on("chat:send", async (payload, acknowledge) => {
         const reply = typeof acknowledge === "function" ? acknowledge : () => {};
         const content = typeof payload?.content === "string" ? payload.content.trim() : "";
@@ -365,8 +397,11 @@ io.on("connection", socket => {
     });
 });
 
+// เสิร์ฟไฟล์ HTML/CSS/JS หลังจากลงทะเบียน API routes.
 app.use(express.static(frontendRoot));
+// ตอบ 404 JSON สำหรับ API path ที่ไม่มี route รองรับ.
 app.use("/api", (_req, res) => fail(res, 404, "ไม่พบ API ที่เรียก"));
+// แปลง parser error และ exception ที่เหลือเป็น JSON error response.
 app.use((error, _req, res, _next) => {
     console.error("Request failed:", error.message);
     if (res.headersSent) return;
@@ -374,6 +409,7 @@ app.use((error, _req, res, _next) => {
     fail(res, 500, "ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง");
 });
 
+// ตรวจ MySQL, สร้างตาราง session หากขาด แล้วเริ่ม HTTP/Socket.IO server.
 async function start() {
     await pool.query("SELECT 1");
     await pool.query(`CREATE TABLE IF NOT EXISTS user_sessions (
@@ -396,12 +432,14 @@ async function start() {
     });
 }
 
+// เริ่ม service และจัดการกรณีเชื่อมต่อฐานข้อมูลหรือ startup ไม่สำเร็จ.
 start().catch(error => {
     console.error("เริ่มเว็บไม่สำเร็จ:", error.code === "ECONNREFUSED" ? "เชื่อมต่อ MySQL ไม่ได้ กรุณาเปิด MySQL ใน XAMPP" : error.message);
     process.exitCode = 1;
     pool.end().catch(() => {});
 });
 
+// ปิด Socket.IO และ MySQL pool อย่างเรียบร้อยเมื่อได้รับคำสั่งหยุด process.
 for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => { io.close(); pool.end().finally(() => process.exit(0)); });
 }

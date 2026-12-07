@@ -1,7 +1,8 @@
--- Restore the nine sample movies used by the original Final frontend.
--- Safe to import more than once: existing movie IDs are left unchanged.
--- In phpMyAdmin, select the `movie_review_test` database before importing.
+-- Seed data for the nine sample movies shown by the original Final frontend.
+-- INSERT IGNORE makes repeated imports safe and preserves already-used movie IDs.
+-- In phpMyAdmin, select `movie_review_test` before importing this file.
 
+-- Add sample catalog records with movie details and poster URLs.
 INSERT IGNORE INTO `movies`
   (`id`, `title`, `release_year`, `genre`, `director`, `description`, `poster_url`, `created_at`)
 VALUES
@@ -15,7 +16,7 @@ VALUES
   (8, 'Whiplash', 2014, 'Drama', 'Damien Chazelle', 'มือกลองหนุ่มถูกอาจารย์สุดโหดผลักดันจนถึงขีดสุด', 'https://upload.wikimedia.org/wikipedia/en/0/01/Whiplash_poster.jpg', '2026-11-29 04:23:55'),
   (9, 'Coco', 2017, 'Animation', 'Lee Unkrich', 'เด็กชายผู้รักดนตรีเดินทางไปยังดินแดนของผู้ล่วงลับ', 'https://upload.wikimedia.org/wikipedia/en/9/98/Coco_%282017_film%29_poster.jpg', '2026-11-29 04:23:55');
 
--- Fill missing poster URLs for movie rows that already existed before this seed file was updated.
+-- Backfill only missing poster URLs for sample movie IDs without overwriting existing URLs.
 UPDATE `movies`
 SET `poster_url` = CASE `id`
   WHEN 1 THEN 'https://upload.wikimedia.org/wikipedia/en/3/3b/Project_Hail_Mary_poster.jpg'
