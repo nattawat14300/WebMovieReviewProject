@@ -2,6 +2,7 @@
 
 /* ===== ส่วนประกอบหน้าจอ ===== */
 //ทำหน้าที่สร้าง Navigation Bar หรือแถบเมนูด้านบน
+// สร้างเมนูหลัก และเลือกแสดงโปรไฟล์/ออกจากระบบหรือปุ่ม login ตาม D.me
 const nav = () => `
 <header class="wrap nav">
     <a class="logo" href="#home"><span class="dot"></span>คนรัก review</a>
@@ -24,6 +25,7 @@ const nav = () => `
 // - ชื่อหนัง
 // - ปีที่ฉาย
 // - คะแนนเฉลี่ย
+// สร้างการ์ดหนังที่มีลิงก์ โปสเตอร์ ชื่อ ปีฉาย และคะแนน
 const pc = m => `
 <a href="#movie-${m[0]}">
     <div class="ph">${posterImage(m)}</div>
@@ -38,15 +40,19 @@ const pc = m => `
 // 4. สร้าง HTML แสดงรีวิว
 // 5. สร้างปุ่ม Like, Comment และ Share
 // 6. ถ้าเป็นรีวิวของเจ้าของบัญชี จะแสดงปุ่มแก้ไขและลบ
+// เลือกแสดงรูปโปสเตอร์ หรือใช้ชื่อหนังแทนเมื่อไม่มี URL
 const posterImage = m => m[6]
     ? `<img class="movie-poster" src="${esc(m[6])}"
         alt="โปสเตอร์ ${esc(m[1])}" loading="lazy" referrerpolicy="no-referrer">`
     : esc(m[1]);
 
 const rc = r => {
+    // หา movie ของรีวิว แล้วสร้างการ์ดพร้อมคะแนน เนื้อหา ปุ่ม like/comment/share และปุ่มเจ้าของ
+    // ค้นหนังที่รีวิวกล่าวถึง; หากไม่มีหนังตรงกันจะไม่สร้างการ์ดที่ลิงก์เสีย
     const m = MV(r.m);
     if (!m) return "";
 
+    // แปลงสถานะ like เป็น boolean สำหรับหัวใจและ aria-pressed
     const on = !!r.liked_by_me;
 
     return `
@@ -101,15 +107,21 @@ const rc = r => {
 </article>`;
 };
 
+// คืนสำเนารีวิวเรียงใหม่ไปเก่า โดยไม่เปลี่ยนลำดับใน D.reviews
 const byNew = () =>
     [...D.reviews].sort((a, b) => b.at - a.at);
 
 const cl = c => {
+    // ตรวจ YouTube ID แล้วสร้าง thumbnail กับลิงก์คลิปที่เชื่อมกับหนัง
+    // ใช้ movie ID ของคลิปค้นชื่อเรื่องที่จะนำมาแสดง
     const m = MV(c[0]);
     if (!m) return "";
 
+    // รับเฉพาะ YouTube ID 11 ตัวที่มีอักขระอนุญาต
     const id = /^[A-Za-z0-9_-]{11}$/.test(c[2]) ? c[2] : "";
+    // สร้างลิงก์ YouTube เมื่อ ID ผ่านการตรวจ; ถ้าไม่ผ่านกลับหน้า clips
     const url = id ? `https://www.youtube.com/watch?v=${encodeURIComponent(id)}` : "#clips";
+    // สร้างภาพ thumbnail เมื่อมี video ID ที่ถูกต้อง
     const thumbnail = id ? `https://img.youtube.com/vi/${id}/hqdefault.jpg` : "";
 
     return `
@@ -123,6 +135,7 @@ const cl = c => {
 </a>`;
 };
 
+// ห่อหัวข้อและเนื้อหาไว้ใน markup section มาตรฐาน
 const section = (t, body) =>
     `<h2 class="h2">${t}</h2>${body}`;
 
@@ -141,6 +154,7 @@ const oc = new Set();
 
 /* ===== Comments ===== */
 
+// แสดงความคิดเห็นใต้รีวิว และฟอร์มส่งหรือปุ่ม login ตามสถานะผู้ใช้
 const cmts = r => `
 <div style="margin-top:14px;border-top:1px solid var(--bd);padding-top:14px;display:grid;gap:10px">
 
@@ -175,6 +189,7 @@ const cmts = r => `
 
 /* ===== Live Chat ===== */
 
+// แสดง 40 ข้อความแชตล่าสุดพร้อมชื่อ เวลา และข้อความที่ escape แล้ว
 const chatHtml = () =>
     D.chat.slice(-40).map(c => `
         <div class="s" style="margin-bottom:8px">
@@ -197,13 +212,17 @@ const chatHtml = () =>
 const V = {
 
     home() {
+        // คำนวณหนังเด่น ยอดนิยม และมาแรง ก่อนประกอบส่วนต่าง ๆ ของหน้าแรก
+        // เลือกหนังตัวแรกเป็นรายการเด่นในส่วน hero
         const f = M[0];
 
+        // เรียงสำเนารายการหนังตามจำนวนรีวิว โดยไม่เปลี่ยนลำดับ array M ต้นฉบับ
         const pop = [...M].sort((a, b) =>
             D.reviews.filter(r => String(r.m) === String(b[0])).length -
             D.reviews.filter(r => String(r.m) === String(a[0])).length
         );
 
+        // เรียงสำเนารายการหนังจากผลรวม like ของรีวิวแต่ละเรื่อง
         const hot = [...M].sort((a, b) =>
             D.reviews
                 .filter(r => String(r.m) === String(b[0]))
@@ -275,6 +294,7 @@ const V = {
 
 
     clips() {
+        // แสดงรายการคลิปทั้งหมดจาก CL โดยใช้ตัวสร้างการ์ดคลิป
         return `
 <section class="wrap" style="padding-top:36px">
     <h1>คลิปเบื้องหลัง</h1>
@@ -284,6 +304,7 @@ const V = {
 
 
     explore() {
+        // แสดงตัวค้นหา ตัวเลือกเรียง แนวหนัง และรายการที่ได้จาก state ปัจจุบัน
         return `
 <section class="wrap" style="padding-top:36px">
     <h1>ค้นหาหนัง</h1>
@@ -317,10 +338,14 @@ const V = {
 
 
     movie(id) {
+        // ค้นหนังตาม ID; ถ้าไม่พบแสดง 404 มิฉะนั้นเตรียมรีวิวและคลิปของหนังนั้น
+        // ค้นหนังตาม route ID เพื่อใช้ข้อมูลในหน้า; ถ้าไม่มีให้ส่งหน้า 404
         const m = MV(id);
         if (!m) return nf();
 
+        // เลือกรีวิวของหนังนี้จากรายการที่เรียงใหม่ไปเก่าแล้ว
         const rs = byNew().filter(r => String(r.m) === String(id));
+        // เลือกคลิปที่อ้างถึง movie ID เดียวกัน
         const cs = CL.filter(c => String(c[0]) === String(id));
 
         return `
@@ -391,6 +416,7 @@ const V = {
 
 
     write(id) {
+        // ส่งผู้ใช้ที่ยังไม่ login ไปหน้า login; มิฉะนั้นสร้างฟอร์มรีวิวพร้อมหนังที่เลือก
         if (!D.me) return V.login("กรุณาเข้าสู่ระบบก่อนเขียนรีวิว");
 
         return `
@@ -454,6 +480,8 @@ const V = {
 
 
     community() {
+        // เลือกเรียงรีวิวล่าสุด/มาแรง คัด Official reviewers และแสดง Live Chat
+        // เลือกชุดรีวิวตามตัวกรอง: ล่าสุดใช้เวลา; มาแรงเรียงตาม like
         const r = ct === "new"
             ? byNew()
             : [...D.reviews].sort(
@@ -461,6 +489,7 @@ const V = {
                          (Number(a.like_count) || 0)
             );
 
+        // กรอง user index ให้เหลือผู้ใช้ที่ผ่านเงื่อนไข Official
         const top = Object.keys(D.users).filter(OF);
 
         return `
@@ -532,10 +561,13 @@ const V = {
 
 
     profile(n) {
+        // เลือกบัญชีเป้าหมาย คำนวณอันดับ/ความคืบหน้า Official และแสดงสถิติกับรีวิว
+        // ใช้โปรไฟล์ที่ระบุ; หากไม่ได้ระบุให้ใช้บัญชีปัจจุบัน
         n = n || D.me;
 
         if (!n) return V.login("กรุณาเข้าสู่ระบบเพื่อดูโปรไฟล์");
 
+        // ค้นข้อมูลผู้ใช้ใน state; ถ้าไม่พบจะแสดงหน้าไม่พบ
         const u = D.users[n];
         if (!u) return nf();
 
@@ -545,8 +577,10 @@ const V = {
                 <div style="font-size:26px;font-weight:700">${v}</div>
             </div>`;
 
+        // หาอันดับของ user ในรายการ sorted; บวกหนึ่งเพราะ index เริ่มที่ศูนย์
         const rk = ranked().indexOf(n) + 1;
 
+        // คำนวณ progress 0–100 แบ่งน้ำหนักครึ่งหนึ่งให้จำนวนรีวิวและยอด like
         const pr = Math.round(
             50 * Math.min(U(n).length / OFFICIAL.reviews, 1) +
             50 * Math.min(LK(n) / OFFICIAL.likes, 1)
@@ -621,8 +655,11 @@ const V = {
 
 
     ranking() {
+        // จัดอันดับตามช่วงเวลาที่เลือก สร้าง podium และตารางรายชื่อผู้รีวิว
+        // ดึงรายชื่อผู้รีวิวที่เรียงตามช่วงเวลาปัจจุบัน
         const r = ranked(per);
 
+        // สร้างการ์ดผู้รีวิวหนึ่งอันดับ โดย i กำหนดเลขอันดับและการเน้นผู้ชนะ
         const pod = (n, i) => `
         <div class="card"
             style="flex:1 1 240px;text-align:center${i === 0 ? ";border:2px solid var(--gd)" : ""}">
@@ -689,6 +726,7 @@ const V = {
 
 
     login(msg) {
+        // สร้างฟอร์มรับ username/email กับ password และข้อความประกอบ
         return `
 <section class="wrap" style="max-width:480px;padding-top:56px">
     <h1 style="font-size:36px">เข้าสู่ระบบ</h1>
@@ -720,6 +758,7 @@ const V = {
 
 
     register() {
+        // สร้างฟอร์มสมัคร พร้อมข้อกำหนดชื่อผู้ใช้ อีเมล และรหัสผ่าน
         return `
 <section class="wrap" style="max-width:480px;padding-top:56px">
     <h1 style="font-size:36px">สมัครสมาชิก</h1>
@@ -776,15 +815,19 @@ const nf = () => `
 /* ===== ค้นหาและเรียงลำดับหนัง ===== */
 
 function flt() {
+    // กรองหนังตามแนวและคำค้น แล้วเรียงตามยอดนิยม คะแนน หรือปีฉาย
+    // กรองหนังตามแนวที่เลือกและข้อความค้นหาในชื่อ/ผู้กำกับ
     let r = M.filter(m =>
         (gen === "ทั้งหมด" || m[3] === gen) &&
         (m[1] + " " + m[4]).toLowerCase()
             .includes(q.trim().toLowerCase())
     );
 
+    // นับรีวิวของหนังหนึ่งเรื่องเพื่อใช้จัดอันดับแบบยอดนิยม
     const n = m =>
         D.reviews.filter(x => String(x.m) === String(m[0])).length;
 
+    // เรียงผลตาม so: rate ใช้คะแนน, new ใช้ปี, ค่าอื่นใช้จำนวนรีวิว
     r.sort((a, b) =>
         so === "rate"
             ? (parseFloat(AV(b[0])) || 0) - (parseFloat(AV(a[0])) || 0)
@@ -796,8 +839,10 @@ function flt() {
     return r;
 }
 
+// นับรายการหลังกรองเพื่อแสดงจำนวนหนัง
 const cnt = () => "พบหนัง " + flt().length + " เรื่อง";
 
+// สร้างการ์ดจากผลกรอง หรือข้อความเมื่อไม่พบหนัง
 const lst = () =>
     flt().map(pc).join("") ||
     '<p class="mu">ไม่พบหนังที่ค้นหา</p>';
