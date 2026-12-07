@@ -1,4 +1,4 @@
-/* api.js – เชื่อม Frontend กับ Node.js API */
+// /เชื่อมต่อ Backend / Node.js API เพื่อรับส่งข้อมูล/
 
 const API_BASE = "/api";
 const CHAT_SOCKET_URL = location.origin;
