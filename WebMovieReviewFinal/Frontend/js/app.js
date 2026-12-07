@@ -359,8 +359,11 @@ document.addEventListener("submit", async e => {
             }
 
             chatSocket.timeout(7000).emit("chat:send", { content }, (timeoutError, result) => {
-                if (timeoutError || !result ? .success) {
-                    showError(f, result ? .error || "ส่งข้อความไม่สำเร็จ กรุณาลองอีกครั้ง");
+                if (timeoutError || !result?.success) {
+                    showError(
+                        f,
+                        result?.error || "ส่งข้อความไม่สำเร็จ กรุณาลองอีกครั้ง"
+                    );
                     return;
                 }
                 f.reset();
@@ -400,7 +403,7 @@ document.addEventListener("submit", async e => {
         // แก้ไข Bio ของโปรไฟล์ปัจจุบัน
         else if (f.id === "fb") {
             const result = await API.updateProfile({
-                display_name: D.user ? .display_name || D.me,
+                display_name: D.user?.display_name || D.me,
                 bio: v.bio
             });
             D.user = result.user;
