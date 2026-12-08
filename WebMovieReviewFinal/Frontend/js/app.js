@@ -81,9 +81,9 @@ async function loadInitialData() {
     M.splice(0, M.length, ...movies);
 
     // กำหนด username เฉพาะเมื่อ API ยืนยันว่า login อยู่; ไม่เช่นนั้นเป็น null
-    D.me = sessionData.logged_in && sessionData.user
-        ? sessionData.user.username
-        : null;
+    D.me = sessionData.logged_in && sessionData.user ?
+        sessionData.user.username :
+        null;
     // เก็บเลข ID บัญชีปัจจุบันไว้ใช้ตรวจและอ้างอิงผู้ใช้
     D.userId = sessionData.logged_in ? sessionData.user_id : null;
     // เก็บรายละเอียดโปรไฟล์เต็มจาก session API
@@ -194,7 +194,7 @@ function showError(form, message) {
 
     if (el) {
         el.textContent = message;
-    } else {
+    } else if (message) {
         alert(message);
     }
 }
@@ -253,7 +253,7 @@ document.addEventListener("click", async e => {
             await loadInitialData();
             location.hash = "home";
             draw();
-        // ตรวจเจ้าของรีวิวก่อนรับข้อมูลใหม่และส่งคำขอแก้ไข
+            // ตรวจเจ้าของรีวิวก่อนรับข้อมูลใหม่และส่งคำขอแก้ไข
         } else if (a === "edit-review") {
             const review = D.reviews.find(
                 x => String(x.id) === String(t.dataset.id)
@@ -299,7 +299,7 @@ document.addEventListener("click", async e => {
 
             await refreshReviews();
             draw();
-        // ตรวจเจ้าของและถามยืนยันก่อนส่งคำขอลบ
+            // ตรวจเจ้าของและถามยืนยันก่อนส่งคำขอลบ
         } else if (a === "delete-review") {
             const review = D.reviews.find(
                 x => String(x.id) === String(t.dataset.id)
@@ -318,7 +318,7 @@ document.addEventListener("click", async e => {
             await API.deleteReview(review.id);
             await refreshReviews();
             draw();
-        // บังคับ login ก่อนสลับ like และอัปเดตจำนวน/สถานะจาก API
+            // บังคับ login ก่อนสลับ like และอัปเดตจำนวน/สถานะจาก API
         } else if (a === "like") {
             if (!D.me) {
                 location.hash = "login";
@@ -348,7 +348,7 @@ document.addEventListener("click", async e => {
         } else if (a === "per") {
             per = v;
             draw();
-        // เปิดหรือปิดความคิดเห็น และโหลดจาก API เมื่อเปิดครั้งแรก
+            // เปิดหรือปิดความคิดเห็น และโหลดจาก API เมื่อเปิดครั้งแรก
         } else if (a === "cm") {
             const id = t.dataset.id;
 
@@ -361,7 +361,7 @@ document.addEventListener("click", async e => {
             }
 
             draw();
-        // คัดลอกลิงก์หนังที่รีวิวอ้างถึงลง clipboard
+            // คัดลอกลิงก์หนังที่รีวิวอ้างถึงลง clipboard
         } else if (a === "sh") {
             const r = D.reviews.find(
                 x => String(x.id) === String(t.dataset.id)
@@ -376,7 +376,7 @@ document.addEventListener("click", async e => {
 
                 t.textContent = "คัดลอกลิงก์แล้ว";
             }
-        // บันทึกคะแนนที่เลือกและทำเครื่องหมายปุ่มคะแนนนั้น
+            // บันทึกคะแนนที่เลือกและทำเครื่องหมายปุ่มคะแนนนั้น
         } else if (a === "sc") {
             sc = +v;
 
