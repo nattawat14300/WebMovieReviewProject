@@ -118,3 +118,28 @@ function normalizeMovie(x, old) {
         x.poster_url || (old && old[6]) || moviePoster(x.id)
     ];
 }
+
+/* โหลดความคิดเห็นของรีวิวจาก Backend */
+async function loadComments(reviewId) {
+    // ขอข้อมูลความคิดเห็นจาก API
+    const data = await API.comments(reviewId);
+
+    // ค้นหารีวิวที่ต้องการแสดงความคิดเห็น
+    const review = D.reviews.find(
+        r => String(r.id) === String(reviewId)
+    );
+
+    if (!review) return [];
+
+    // แปลงข้อมูลจาก API ให้ตรงกับรูปแบบที่ views.js ใช้
+    review.c = (data.comments || []).map(c => ({
+        u: c.username || `สมาชิก ${c.user_id}`,
+        t: c.content,
+        at: Date.parse(c.created_at) || Date.now()
+    }));
+
+    // อัปเดตจำนวนความคิดเห็น
+    review.comment_count = review.c.length;
+
+    return review.c;
+}
